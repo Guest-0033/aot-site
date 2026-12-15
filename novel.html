@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="《进击的巨人：害怕地鸣所以选择无限进化》纯前端小说阅读页">
+    <title>小说阅读 - 进击的巨人同人小说</title>
+    <link rel="stylesheet" href="novel.css">
+</head>
+<body>
+    <div class="reading-progress" aria-hidden="true">
+        <div class="reading-progress-fill" id="progressFill"></div>
+    </div>
+
+    <header class="reader-topbar">
+        <div class="reader-topbar-inner">
+            <a class="reader-back-link" href="index.html#fanfic">← 返回档案终端</a>
+
+            <div class="book-identity">
+                <span class="book-title">进击的巨人：害怕地鸣所以选择无限进化</span>
+                <span class="topbar-chapter-title" id="topChapterTitle">正在加载章节</span>
+            </div>
+
+            <div class="reader-actions">
+                <button class="reader-tool-button" id="openToc" type="button" aria-controls="tocDrawer" aria-expanded="false">目录</button>
+
+                <div class="font-controls" aria-label="字号调节">
+                    <button id="fontDecrease" type="button" aria-label="减小字号">A−</button>
+                    <span id="fontSizeLabel">19px</span>
+                    <button id="fontIncrease" type="button" aria-label="增大字号">A+</button>
+                </div>
+
+                <div class="theme-switch" role="group" aria-label="阅读主题">
+                    <button type="button" data-theme-option="day">日间</button>
+                    <button type="button" data-theme-option="paper">纸张</button>
+                    <button type="button" data-theme-option="night">夜间</button>
+                </div>
+
+                <span class="progress-percentage" id="progressText">0%</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="reader-shell">
+        <article class="paper-sheet" id="paperSheet">
+            <header class="chapter-header">
+                <p class="chapter-order-label" id="chapterOrderLabel">章节</p>
+                <h1 id="chapterTitle">正在加载章节</h1>
+                <p class="chapter-updated" id="chapterUpdated"></p>
+            </header>
+
+            <div class="chapter-content" id="chapterContent" aria-live="polite"></div>
+
+            <div class="chapter-end" id="chapterEnd" hidden>
+                <span>本章完</span>
+            </div>
+        </article>
+
+        <div class="reader-state" id="readerState" role="status" aria-live="polite">
+            正在读取 chapters.json...
+        </div>
+        <div class="reader-file-fallback" id="readerFileFallback" hidden>
+            <label class="reader-file-button" for="chapterFileInput">无法自动读取时，选择本目录的 chapters.json</label>
+            <input id="chapterFileInput" type="file" accept=".json,application/json" hidden>
+        </div>
+    </main>
+
+    <nav class="reader-bottom-nav" aria-label="章节导航">
+        <button id="prevChapter" type="button">上一章</button>
+        <button id="tocBottom" type="button">目录</button>
+        <button id="nextChapter" type="button">下一章</button>
+    </nav>
+
+    <div class="toc-backdrop" id="tocBackdrop"></div>
+    <aside class="toc-drawer" id="tocDrawer" aria-labelledby="tocTitle" aria-hidden="true">
+        <div class="toc-header">
+            <div>
+                <span class="toc-kicker">CHAPTERS</span>
+                <h2 id="tocTitle">章节目录</h2>
+            </div>
+            <button class="toc-close" id="closeToc" type="button" aria-label="关闭目录">&times;</button>
+        </div>
+
+        <div class="toc-search">
+            <label class="sr-only" for="tocSearchInput">搜索章节</label>
+            <input id="tocSearchInput" type="search" placeholder="搜索章节标题或序号">
+        </div>
+
+        <div class="toc-summary" id="tocSummary">共 0 章</div>
+        <ol class="toc-list" id="tocList"></ol>
+    </aside>
+
+    <footer class="reader-footer">
+        <p>本作品为非官方同人作品，与原作权利人及番茄小说平台无隶属或授权关系。</p>
+        <p>作者：黑手老道。来源：番茄小说。示例章节仅用于展示阅读器结构，正式内容请以作者发布版本为准。</p>
+    </footer>
+
+    <script src="novel.js" defer></script>
+</body>
+</html>

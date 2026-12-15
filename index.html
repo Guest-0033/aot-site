@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>进击的巨人 - 军事档案终端</title>
+    <style>
+        /* ================= 全局设计系统 ================= */
+        :root {
+            --bg-dark: #0A0C0E;
+            --bg-panel: #15191C;
+            --text-main: #E8E2D6;
+            --text-muted: #9AA0A3;
+            --accent: #A43E36;
+            --accent-hover: #C24B42;
+            --steel: #617985;
+            --gold: #B69A68;
+            --belief: #8C7AA6;
+            --border-color: #2A2F35;
+            --font-serif: "Georgia", "Noto Serif SC", "Songti SC", serif;
+            --font-sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+            
+            --transition: 0.3s ease;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            :root { --transition: 0s; }
+            * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { background-color: #07090B; }
+
+        body {
+            position: relative;
+            isolation: isolate;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* 全站底层背景：压暗、降饱和，并叠加档案网格与暗角 */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: -2%;
+            z-index: -2;
+            background: url('assets/scout-landscape.jpg') center 42% / cover no-repeat;
+            opacity: 0.24;
+            filter: saturate(0.34) contrast(1.08) brightness(0.72);
+            transform: scale(1.02);
+            pointer-events: none;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                linear-gradient(180deg, rgba(7, 9, 11, 0.72) 0%, rgba(7, 9, 11, 0.3) 38%, rgba(7, 9, 11, 0.8) 100%),
+                radial-gradient(circle at 52% 20%, rgba(97, 121, 133, 0.08), transparent 42%),
+                linear-gradient(rgba(97, 121, 133, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(97, 121, 133, 0.035) 1px, transparent 1px);
+            background-size: auto, auto, 30px 30px, 30px 30px;
+            box-shadow: inset 0 0 190px 70px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+        }
+
+        /* ================= 启动入口遮罩 ================= */
+        html:not(.gateway-passed) body { overflow: hidden; }
+        .entry-gateway {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background:
+                linear-gradient(180deg, rgba(7, 9, 11, 0.84), rgba(7, 9, 11, 0.94)),
+                url('assets/scout-landscape.jpg') center 42% / cover no-repeat;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.48s ease, visibility 0.48s ease;
+        }
+        .entry-gateway::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                repeating-linear-gradient(135deg, transparent 0 16px, rgba(164, 62, 54, 0.035) 16px 18px),
+                radial-gradient(circle at 50% 42%, rgba(97, 121, 133, 0.12), transparent 38%);
+            pointer-events: none;
+        }
+        .entry-gateway.is-leaving {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .entry-gateway[hidden],
+        .gateway-passed .entry-gateway { display: none; }
+        .gateway-panel {
+            position: relative;
+            width: min(100%, 620px);
+            padding: 46px 44px 42px;
+            border: 1px solid rgba(182, 154, 104, 0.42);
+            border-top: 2px solid var(--accent);
+            background: rgba(13, 16, 18, 0.9);
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.56), inset 0 0 60px rgba(97, 121, 133, 0.035);
+            text-align: center;
+        }
+        .gateway-panel::before,
+        .gateway-panel::after {
+            content: '';
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            border-color: rgba(164, 62, 54, 0.55);
+            border-style: solid;
+            pointer-events: none;
+        }
+        .gateway-panel::before {
+            top: -1px;
+            left: -1px;
+            border-width: 2px 0 0 2px;
+        }
+        .gateway-panel::after {
+            right: -1px;
+            bottom: -1px;
+            border-width: 0 2px 2px 0;
+        }
+        .gateway-panel h1 {
+            color: var(--text-main);
+            font-size: 48px;
+            line-height: 1.15;
+            margin-bottom: 14px;
+        }
+        .gateway-panel > p {
+            color: var(--gold);
+            font-family: var(--font-serif);
+            font-size: 18px;
+        }
+        .gateway-form {
+            display: grid;
+            gap: 12px;
+            margin-top: 34px;
+            text-align: left;
+        }
+        .gateway-form input {
+            width: 100%;
+            min-height: 50px;
+            padding: 11px 14px;
+            border: 1px solid var(--border-color);
+            background: rgba(7, 9, 11, 0.88);
+            color: var(--text-main);
+            font: inherit;
+        }
+        .gateway-form input::placeholder { color: #7F878B; }
+        .gateway-form input[aria-invalid="true"] { border-color: var(--accent-hover); }
+        .gateway-error {
+            min-height: 24px;
+            color: #E56B63;
+            font-size: 13px;
+        }
+        .gateway-submit {
+            min-height: 50px;
+            padding: 11px 20px;
+            border: 1px solid var(--accent);
+            background: var(--accent);
+            color: #FFFFFF;
+            font-family: var(--font-serif);
+            font-size: 18px;
+            transition: background var(--transition), border-color var(--transition);
+        }
+        .gateway-submit:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+        @media (max-width: 620px) {
+            .entry-gateway { padding: 16px; }
+            .gateway-panel { padding: 34px 22px 28px; }
+            .gateway-panel h1 { font-size: 34px; }
+            .gateway-panel > p { font-size: 16px; }
+            .gateway-form { margin-top: 28px; }
+        }
+
+        h1, h2, h3, h4 { font-family: var(--font-serif); font-weight: normal; }
+        a { color: var(--accent); text-decoration: none; }
+        button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
+        /* ================= 顶部导航 ================= */
+        header {
+            background-color: rgba(21, 25, 28, 0.94);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--border-color);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header-inner {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 20px; max-width: 1400px; margin: 0 auto;
+            flex-wrap: wrap; gap: 15px;
+        }
+        .logo { font-family: var(--font-serif); font-size: 20px; color: var(--text-main); letter-spacing: 0; display: flex; align-items: center; gap: 10px; }
+        .logo::before { content: ''; display: block; width: 10px; height: 10px; border: 1px solid var(--accent); transform: rotate(45deg); }
+        
+        .nav-links { display: flex; gap: 20px; }
+        .nav-links a { color: var(--text-muted); font-size: 14px; padding: 5px 10px; border-bottom: 2px solid transparent; transition: color var(--transition), border-color var(--transition); }
+        .nav-links a:hover, .nav-links a.active { color: var(--text-main); border-bottom-color: var(--accent); }
+
+        /* 全局剧透开关 */
+        .spoiler-toggle {
+            display: flex; align-items: center; gap: 10px;
+            background: #0d1012; padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 4px;
+            font-size: 13px; color: var(--text-muted);
+        }
+        .spoiler-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+        .spoiler-toggle::before { content: '!'; width: 18px; height: 18px; border: 1px solid currentColor; display: inline-grid; place-items: center; font-family: monospace; }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .entry-reopen {
+            min-height: 38px;
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            background: #0d1012;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .entry-reopen:hover,
+        .entry-reopen:focus-visible {
+            color: var(--text-main);
+            border-color: var(--gold);
+        }
+
+        /* ================= 页面切换 ================= */
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 顶部横幅（通用） */
+        .banner {
+            background-color: rgba(21, 25, 28, 0.76);
+            backdrop-filter: blur(3px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 40px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        .banner::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(166, 62, 54, 0.05) 10px, rgba(166, 62, 54, 0.05) 20px);
+            pointer-events: none;
+        }
+        .banner h1 { font-size: 32px; margin-bottom: 10px; }
+        .banner p { color: var(--text-muted); max-width: 600px; }
+
+        /* ================= 模块一：巨人档案馆 ================= */
+        .toolbar {
+            display: flex; flex-wrap: wrap; gap: 15px; margin: 20px 0;
+            padding: 15px; background: var(--bg-panel); border: 1px solid var(--border-color);
+            align-items: center;
+        }
+        .search-box { flex: 1; min-width: 200px; }
+        .search-box input { width: 100%; padding: 8px 12px; background: var(--bg-dark); border: 1px solid var(--border-color); color: var(--text-main); }
+        
+        .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+        .filters select { padding: 8px; background: var(--bg-dark); border: 1px solid var(--border-color); color: var(--text-main); }
+        
+        .btn-reset { padding: 8px 16px; background: var(--border-color); color: var(--text-main); border-radius: 4px; transition: background var(--transition); }
+        .btn-reset:hover { background: var(--steel); }
+
+        .archive-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px; padding-bottom: 40px;
+        }
+        .archive-card {
+            background: var(--bg-panel); border: 1px solid var(--border-color);
+            padding: 20px; position: relative; cursor: pointer;
+            transition: transform var(--transition), border-color var(--transition);
+        }
+        .archive-card:hover, .archive-card:focus { border-color: var(--accent); transform: translateY(-2px); }
+        .archive-card::before { content: attr(data-id); position: absolute; top: 10px; right: 15px; font-family: monospace; color: var(--steel); font-size: 12px; opacity: 0.5; }
+        
+        .card-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+        .card-title { font-size: 20px; color: var(--text-main); }
+        .card-class { font-size: 12px; color: var(--gold); border: 1px solid var(--gold); padding: 2px 6px; }
+        
+        .danger-level { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--accent); margin-top: 15px; }
+        .danger-level span { display: flex; gap: 2px; }
+        .danger-level span::before { content: '◆'; }
+
+        /* 剧透遮罩 */
+        .spoiler-mask {
+            filter: blur(5px); user-select: none; pointer-events: none; opacity: 0.5;
+        }
+        .btn-unlock {
+            position: absolute; bottom: 20px; left: 20px; right: 20px;
+            background: var(--accent); color: white; text-align: center; padding: 8px;
+            font-weight: bold; z-index: 10; border-radius: 4px;
+        }
+
+        /* 抽屉组件（侧边/底部） */
+        .drawer-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(2px);
+            z-index: 200; opacity: 0; pointer-events: none; transition: opacity var(--transition);
+        }
+        .drawer-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .drawer {
+            position: fixed; top: 0; right: -500px; bottom: 0; width: 100%; max-width: 500px;
+            background: var(--bg-panel); z-index: 201; border-left: 1px solid var(--border-color);
+            transition: right var(--transition); display: flex; flex-direction: column;
+        }
+        .drawer.active { right: 0; }
+        
+        .drawer-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .drawer-close { font-size: 24px; color: var(--text-muted); }
+        .drawer-content { padding: 20px; overflow-y: auto; flex: 1; }
+
+        /* ================= 模块二：历史编年史 ================= */
+        .timeline-container { padding: 40px 0; position: relative; max-width: 900px; margin: 0 auto; }
+        .timeline-container::before {
+            content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+            background: var(--border-color); transform: translateX(-50%);
+        }
+        .timeline-item { position: relative; margin-bottom: 40px; width: 50%; padding-right: 40px; }
+        .timeline-item:nth-child(even) { left: 50%; padding-right: 0; padding-left: 40px; }
+        .timeline-item::after {
+            content: ''; position: absolute; top: 15px; right: -6px; width: 10px; height: 10px;
+            background: var(--accent); border-radius: 50%; box-shadow: 0 0 10px var(--accent); z-index: 2;
+        }
+        .timeline-item:nth-child(even)::after { left: -4px; right: auto; }
+        
+        .event-content {
+            background: var(--bg-panel); padding: 20px; border: 1px solid var(--border-color);
+            position: relative;
+        }
+        .timeline-item.key-event .event-content {
+            border-color: rgba(182, 154, 104, 0.48);
+            box-shadow: inset 2px 0 0 rgba(182, 154, 104, 0.52);
+        }
+        .event-era {
+            display: inline-block;
+            margin-bottom: 7px;
+            padding: 2px 6px;
+            border: 1px solid rgba(97, 121, 133, 0.45);
+            color: var(--steel);
+            font-family: monospace;
+            font-size: 10px;
+        }
+        .event-date { font-family: monospace; color: var(--gold); font-size: 14px; margin-bottom: 8px; display: block; }
+        .event-title { font-size: 18px; margin-bottom: 10px; }
+        .event-hint {
+            margin-top: 8px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        .event-hint.hidden { display: none; }
+        .event-desc {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.75;
+        }
+        .event-desc.expanded { display: block; }
+        
+        .btn-expand { font-size: 12px; color: var(--steel); margin-top: 10px; display: inline-block; }
+        .btn-expand:hover { color: var(--text-main); text-decoration: underline; }
+        .history-filters { align-items: center; }
+        .history-filters label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        @media (max-width: 768px) {
+            .timeline-container::before { left: 20px; }
+            .timeline-item, .timeline-item:nth-child(even) { width: 100%; left: 0; padding-left: 50px; padding-right: 0; }
+            .timeline-item::after, .timeline-item:nth-child(even)::after { left: 15px; right: auto; }
+            .drawer { top: auto; bottom: -100%; right: 0; height: 80vh; max-width: 100%; border-left: none; border-top: 1px solid var(--border-color); border-radius: 12px 12px 0 0; transition: bottom var(--transition); }
+            .drawer.active { bottom: 0; }
+            .header-inner { align-items: stretch; padding: 12px 16px; }
+            .logo { width: 100%; }
+            .nav-links {
+                order: 2;
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .nav-links a {
+                min-width: 0;
+                padding: 8px 6px;
+                border: 1px solid var(--border-color);
+                text-align: center;
+            }
+            .nav-links a:hover,
+            .nav-links a.active { border-color: var(--accent); }
+            .header-actions {
+                order: 3;
+                width: 100%;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .spoiler-toggle,
+            .entry-reopen { width: 100%; justify-content: center; }
+            .container { padding: 0 16px; }
+            .banner { padding: 28px 0; }
+            .banner h1 { font-size: 28px; }
+            body::before { opacity: 0.18; background-position: 58% center; }
+            .subtabs {
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            .subtab { min-width: 0; padding: 8px 5px; font-size: 13px; }
+        }
+
+        /* ================= 模块四：墙内地理志 ================= */
+        .geo-layout { display: flex; gap: 20px; margin: 20px 0; height: 600px; }
+        .map-panel { flex: 2; background: #0d1012; border: 1px solid var(--border-color); position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+        .info-panel { flex: 1; background: var(--bg-panel); border: 1px solid var(--border-color); padding: 20px; overflow-y: auto; }
+        
+        .layer-controls { position: absolute; top: 15px; left: 15px; z-index: 10; background: rgba(10,12,14,0.8); padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .layer-controls label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+        
+        /* 纯 CSS 绘制同心圆地图 */
+        .map-svg { width: 100%; height: 100%; max-width: 500px; max-height: 500px; transition: transform var(--transition); }
+        .wall-circle { fill: none; stroke: var(--text-main); stroke-width: 2; stroke-dasharray: 4 2; opacity: 0.6; }
+        .wall-label { fill: var(--text-main); font-family: var(--font-serif); font-size: 14px; }
+        .map-node { fill: var(--accent); stroke: var(--bg-dark); stroke-width: 2; cursor: pointer; transition: all 0.2s; }
+        .map-node:hover, .map-node:focus { fill: var(--gold); r: 8; outline: none; }
+        .map-node.selected { fill: #fff; r: 8; }
+        
+        /* 地点列表 (无 JS 时的降级) */
+        .location-list { list-style: none; margin-top: 20px; }
+        .location-list li { padding: 8px; border-bottom: 1px solid var(--border-color); cursor: pointer; font-size: 14px; }
+        .location-list li:hover { background: var(--bg-dark); color: var(--accent); }
+        
+        @media (max-width: 900px) {
+            .geo-layout { flex-direction: column; height: auto; }
+            .map-panel { height: 400px; }
+        }
+
+        /* ================= 模块五：同人卷宗 ================= */
+        .fanfic-banner {
+            background:
+                linear-gradient(90deg, rgba(140, 122, 166, 0.12), transparent 52%),
+                rgba(21, 25, 28, 0.84);
+            backdrop-filter: blur(3px);
+        }
+        .fanfic-banner-content {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(210px, 270px);
+            align-items: center;
+            gap: 42px;
+        }
+        .fanfic-banner-copy { min-width: 0; }
+        .fanfic-cover {
+            position: relative;
+            justify-self: end;
+            width: min(100%, 260px);
+            margin: 0;
+        }
+        .fanfic-cover::before {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border: 1px solid rgba(182, 154, 104, 0.35);
+            transform: translate(10px, 10px);
+            z-index: -1;
+        }
+        .fanfic-cover img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.52);
+            filter: saturate(0.92) contrast(1.02);
+        }
+        .fanfic-cover figcaption {
+            margin-top: 10px;
+            color: var(--text-muted);
+            font-family: monospace;
+            font-size: 11px;
+            text-align: right;
+        }
+        .archive-boundary {
+            display: inline-block;
+            margin-bottom: 12px;
+            padding: 4px 8px;
+            border: 1px solid var(--belief);
+            color: var(--belief);
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .fanfic-progress {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 20px;
+            margin-top: 18px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .fanfic-progress strong { color: var(--gold); font-weight: normal; }
+        .novel-entry-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 10px 20px;
+            border: 1px solid var(--accent);
+            background: var(--accent);
+            color: #FFFFFF;
+            font-family: var(--font-serif);
+            font-size: 17px;
+            line-height: 1.35;
+            text-align: center;
+            transition: background var(--transition), border-color var(--transition), transform var(--transition);
+        }
+        .novel-entry-btn:hover,
+        .novel-entry-btn:focus-visible {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+        .novel-entry-btn-banner { margin-top: 22px; }
+        .novel-entry-band {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin: 24px 0 30px;
+            padding: 18px 20px;
+            border: 1px solid rgba(164, 62, 54, 0.48);
+            background:
+                linear-gradient(90deg, rgba(164, 62, 54, 0.12), transparent 56%),
+                rgba(13, 16, 18, 0.88);
+        }
+        .novel-entry-band > div {
+            display: grid;
+            gap: 4px;
+            min-width: 0;
+        }
+        .novel-entry-kicker {
+            color: var(--text-muted);
+            font-family: monospace;
+            font-size: 11px;
+        }
+        .novel-entry-band strong {
+            color: var(--gold);
+            font-family: var(--font-serif);
+            font-size: 18px;
+            font-weight: normal;
+        }
+
+        .fanfic-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin: 24px 0;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .subtabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .subtab {
+            min-height: 38px;
+            padding: 8px 14px;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            background: var(--bg-panel);
+        }
+        .subtab:hover { color: var(--text-main); border-color: var(--steel); }
+        .subtab.active {
+            color: var(--text-main);
+            border-color: var(--belief);
+            background: rgba(140, 122, 166, 0.1);
+        }
+        .fanfic-panel-note {
+            color: var(--text-muted);
+            font-size: 13px;
+            text-align: right;
+        }
+        .fanfic-panel[hidden] { display: none; }
+        .fanfic-panel.active { animation: fadeIn 0.3s ease; }
+
+        .editorial-section { margin-bottom: 42px; }
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 20px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .section-heading h2 { font-size: 24px; }
+        .section-heading p {
+            max-width: 620px;
+            color: var(--text-muted);
+            font-size: 13px;
+            text-align: right;
+        }
+
+        .dossier-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+        .dossier-card {
+            min-width: 0;
+            min-height: 210px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            background:
+                linear-gradient(135deg, rgba(140, 122, 166, 0.08), transparent 48%),
+                var(--bg-panel);
+            color: var(--text-main);
+            text-align: left;
+            transition: border-color var(--transition), transform var(--transition);
+        }
+        .dossier-card:hover,
+        .dossier-card:focus-visible {
+            border-color: var(--belief);
+            transform: translateY(-2px);
+        }
+        .dossier-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            color: var(--steel);
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .dossier-card h3 { margin-bottom: 4px; font-size: 22px; }
+        .dossier-alias { color: var(--gold); font-size: 13px; }
+        .dossier-summary {
+            margin-top: 14px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+        .data-tag {
+            padding: 3px 7px;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+        .data-tag.belief { border-color: rgba(140, 122, 166, 0.7); color: #B7A8CA; }
+        .data-tag.danger { border-color: rgba(164, 62, 54, 0.7); color: #D1766F; }
+        .fanfic-lock {
+            margin-top: 16px;
+            padding: 10px 12px;
+            border-left: 2px solid var(--belief);
+            background: rgba(140, 122, 166, 0.08);
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .dual-system {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 110px minmax(0, 1fr);
+            align-items: stretch;
+            gap: 0;
+            margin-top: 20px;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .origin-column {
+            padding: 26px;
+            min-width: 0;
+        }
+        .origin-column.shadow { background: rgba(164, 62, 54, 0.05); }
+        .origin-column.belief { background: rgba(140, 122, 166, 0.06); }
+        .origin-kicker {
+            color: var(--text-muted);
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .origin-column h3 { margin: 6px 0 10px; font-size: 25px; }
+        .origin-column p { color: var(--text-muted); font-size: 14px; }
+        .origin-column ul { margin: 16px 0 0 18px; color: var(--text-main); font-size: 14px; }
+        .origin-column li { margin-bottom: 8px; }
+        .origin-core {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            padding: 20px 8px;
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            text-align: center;
+        }
+        .origin-core::before,
+        .origin-core::after {
+            content: '';
+            width: 1px;
+            flex: 1;
+            background: var(--border-color);
+        }
+        .origin-core span { color: var(--text-muted); font-size: 11px; }
+        .origin-core strong {
+            color: var(--gold);
+            font-family: var(--font-serif);
+            font-size: 17px;
+            font-weight: normal;
+        }
+
+        .story-timeline {
+            position: relative;
+            margin: 28px 0 10px;
+            padding-left: 34px;
+        }
+        .story-timeline::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 9px;
+            width: 1px;
+            background: linear-gradient(var(--belief), var(--border-color));
+        }
+        .story-node {
+            position: relative;
+            padding: 0 0 28px 0;
+        }
+        .story-node::before {
+            content: '';
+            position: absolute;
+            top: 7px;
+            left: -30px;
+            width: 9px;
+            height: 9px;
+            border: 1px solid var(--belief);
+            background: var(--bg-dark);
+            transform: rotate(45deg);
+        }
+        .story-node.planned::before { border-color: var(--gold); }
+        .story-date {
+            color: var(--gold);
+            font-family: monospace;
+            font-size: 13px;
+        }
+        .story-node h3 { margin: 4px 0 8px; font-size: 20px; }
+        .story-node p { color: var(--text-muted); font-size: 14px; }
+        .divergence-note {
+            margin-top: 10px;
+            padding: 10px 12px;
+            background: var(--bg-panel);
+            border-left: 2px solid var(--steel);
+            color: var(--text-main);
+            font-size: 13px;
+        }
+        .planned-label {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 2px 6px;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-size: 10px;
+            vertical-align: 2px;
+        }
+
+        .clue-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .clue-toolbar select {
+            min-height: 38px;
+            padding: 7px 10px;
+            color: var(--text-main);
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+        }
+        .clue-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .clue-card {
+            padding: 18px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+        }
+        .clue-card.priority-high { border-left: 2px solid var(--accent); }
+        .clue-card.priority-core { border-left: 2px solid var(--gold); }
+        .clue-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .clue-card h3 { font-size: 18px; }
+        .clue-category {
+            flex: 0 0 auto;
+            color: var(--belief);
+            font-family: monospace;
+            font-size: 11px;
+        }
+        .clue-evidence { color: var(--text-muted); font-size: 13px; }
+        .clue-question {
+            margin-top: 12px;
+            color: var(--text-main);
+            font-size: 13px;
+        }
+        .clue-question strong { color: var(--gold); font-weight: normal; }
+        .clue-empty {
+            grid-column: 1 / -1;
+            padding: 36px;
+            border: 1px dashed var(--border-color);
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        @media (max-width: 900px) {
+            .fanfic-toolbar { align-items: stretch; flex-direction: column; }
+            .fanfic-panel-note { text-align: left; }
+            .fanfic-banner-content { grid-template-columns: 1fr; gap: 24px; }
+            .fanfic-cover { justify-self: start; width: min(72vw, 250px); }
+            .novel-entry-band { align-items: stretch; flex-direction: column; }
+            .dual-system { grid-template-columns: 1fr; }
+            .origin-core {
+                min-height: 76px;
+                border-left: 0;
+                border-right: 0;
+                border-top: 1px solid var(--border-color);
+                border-bottom: 1px solid var(--border-color);
+            }
+            .origin-core::before,
+            .origin-core::after { display: none; }
+        }
+
+        @media (max-width: 620px) {
+            .section-heading { align-items: start; flex-direction: column; }
+            .section-heading p { text-align: left; }
+            .fanfic-progress { flex-direction: column; }
+            .subtab { flex: 1 1 auto; }
+        }
+
+        /* ================= 兵团与人物 ================= */
+        .corps-grid,
+        .people-grid {
+            display: grid;
+            gap: 16px;
+        }
+        .corps-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+        .people-grid { grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); }
+        .corps-card,
+        .person-card {
+            min-width: 0;
+            min-height: 205px;
+            padding: 18px;
+            border: 1px solid var(--border-color);
+            background:
+                linear-gradient(145deg, rgba(97, 121, 133, 0.08), transparent 52%),
+                rgba(21, 25, 28, 0.94);
+            color: var(--text-main);
+            text-align: left;
+            transition: transform var(--transition), border-color var(--transition);
+        }
+        .corps-card:hover,
+        .corps-card:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+        .person-card:hover,
+        .person-card:focus-visible { border-color: var(--gold); transform: translateY(-2px); }
+        .people-card-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+            color: var(--steel);
+            font-family: monospace;
+            font-size: 11px;
+        }
+        .corps-card h3,
+        .person-card h3 { font-size: 21px; margin-bottom: 4px; }
+        .corps-role,
+        .person-alias {
+            color: var(--gold);
+            font-size: 12px;
+        }
+        .corps-summary,
+        .person-summary {
+            margin-top: 12px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        .people-chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 14px;
+        }
+        .people-chip {
+            padding: 3px 7px;
+            border: 1px solid rgba(182, 154, 104, 0.38);
+            color: #C7B58F;
+            font-size: 11px;
+        }
+
+        /* ================= 同人力量体系与人物关系 ================= */
+        .power-system-grid,
+        .relationship-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+        .power-card,
+        .relationship-card {
+            min-width: 0;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            background:
+                linear-gradient(145deg, rgba(140, 122, 166, 0.08), transparent 50%),
+                rgba(21, 25, 28, 0.94);
+        }
+        .power-card.shadow { border-left: 2px solid var(--accent); }
+        .power-card.belief { border-left: 2px solid var(--belief); }
+        .power-card.evolution { border-left: 2px solid var(--gold); }
+        .power-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .power-card-head h3 { font-size: 20px; }
+        .power-owner {
+            flex: 0 0 auto;
+            color: var(--belief);
+            font-family: monospace;
+            font-size: 11px;
+        }
+        .power-summary,
+        .relationship-current {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        .power-points {
+            margin: 14px 0 0 18px;
+            font-size: 14px;
+        }
+        .power-points li { margin-bottom: 7px; }
+        .power-limits {
+            margin-top: 15px;
+            padding: 10px 12px;
+            border-left: 2px solid var(--gold);
+            background: rgba(182, 154, 104, 0.06);
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .relationship-pair {
+            color: var(--gold);
+            font-family: monospace;
+            font-size: 11px;
+            margin-bottom: 8px;
+        }
+        .relationship-card h3 {
+            font-size: 19px;
+            margin-bottom: 9px;
+        }
+        .relationship-risk {
+            margin-top: 13px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .relationship-risk strong {
+            color: var(--accent-hover);
+            font-weight: normal;
+        }
+
+        /* ================= 页脚 ================= */
+        footer {
+            margin-top: auto; padding: 30px 20px; text-align: center;
+            border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 12px;
+        }
+        footer p { margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="entry-gateway" id="entryGateway" role="dialog" aria-modal="true" aria-labelledby="gatewayTitle">
+        <div class="gateway-panel">
+            <h1 id="gatewayTitle">心脏撒撒给！</h1>
+            <p>进击的巨人同人小说设定企划</p>
+            <form class="gateway-form" id="gatewayForm" novalidate>
+                <label class="sr-only" for="gatewayInput">输入艾伦是三笠的什么人</label>
+                <input id="gatewayInput" type="text" placeholder="输入艾伦是三笠的什么人" autocomplete="off" aria-describedby="gatewayError">
+                <p class="gateway-error" id="gatewayError" role="alert" aria-live="polite"></p>
+                <button class="gateway-submit" type="submit">开启壁外调查</button>
+            </form>
+        </div>
+    </div>
+
+    <header>
+        <div class="header-inner">
+            <div class="logo">自由之翼档案终端</div>
+            <nav class="nav-links" aria-label="主导航">
+                <a href="#archives" class="active">巨人档案馆</a>
+                <a href="#chronicle">历史编年史</a>
+                <a href="#people">兵团与人物</a>
+                <a href="#geo">墙内地理志</a>
+                <a href="#fanfic">同人卷宗</a>
+            </nav>
+            <div class="header-actions">
+                <button id="reopenGateway" class="entry-reopen" type="button">入口页</button>
+                <button id="spoilerBtn" class="spoiler-toggle" aria-pressed="true" aria-label="切换剧透防护">
+                    剧透防护：开启
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- 模块一：巨人档案馆 -->
+        <section id="page-archives" class="page active">
+            <div class="banner">
+                <h1>巨人档案馆</h1>
+                <p>记录关于九大巨人、无垢巨人与奇行种的核心情报。资料基于原作事实，请谨慎查阅。</p>
+                <div style="margin-top: 10px; font-family: monospace; color: var(--accent);">当前收录：<span id="archiveCount">0</span> 份核心档案</div>
+            </div>
+            
+            <div class="toolbar">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="输入巨人名称或别名..." aria-label="搜索巨人">
+                </div>
+                <div class="filters">
+                    <select id="filterClass" aria-label="分类筛选">
+                        <option value="">全部分类</option>
+                        <option value="九大巨人">九大巨人</option>
+                        <option value="无垢巨人">无垢巨人</option>
+                    </select>
+                </div>
+                <button class="btn-reset" id="resetFilters">重置筛选</button>
+            </div>
+
+            <div class="archive-grid" id="archiveGrid" role="list">
+                <!-- JS 动态渲染 -->
+            </div>
+        </section>
+
+        <!-- 模块二：历史编年史 -->
+        <section id="page-chronicle" class="page">
+            <div class="banner">
+                <h1>历史编年史</h1>
+                <p>从尤弥尔获得巨人之力到两千年的诅咒终结，完整记录墙内外重大事件、人物转折与战争节点。</p>
+            </div>
+            <div class="toolbar">
+                <div>共 <span id="eventCount">0</span> 个记录事件</div>
+                <div class="filters history-filters">
+                    <label for="historyEraFilter">时代</label>
+                    <select id="historyEraFilter" aria-label="按时代筛选编年史">
+                        <option value="">全部时代</option>
+                        <option value="远古时期">远古时期</option>
+                        <option value="墙内时代">墙内时代</option>
+                        <option value="格里沙与巨人传承时代">格里沙与巨人传承时代</option>
+                        <option value="正篇核心剧情">正篇核心剧情</option>
+                        <option value="结局尾声">结局尾声</option>
+                    </select>
+                    <label for="keyEventsOnly">
+                        <input type="checkbox" id="keyEventsOnly" aria-label="只看关键事件"> 只看关键事件
+                    </label>
+                </div>
+            </div>
+            <div class="timeline-container" id="timelineContainer">
+                <!-- JS 动态渲染 -->
+            </div>
+        </section>
+
+        <!-- 模块三：兵团与人物 -->
+        <section id="page-people" class="page">
+            <div class="banner">
+                <h1>兵团与人物</h1>
+                <p>记录墙内主要军事组织与核心原作人物。此栏目只采用《进击的巨人》原作漫画及动画事实，不包含同人设定。</p>
+            </div>
+
+            <section class="editorial-section" style="margin-top: 28px;">
+                <div class="section-heading">
+                    <h2>原作兵团</h2>
+                    <p>点击机构卡片查看职责、所属体系与关键原作信息。</p>
+                </div>
+                <div class="corps-grid" id="corpsGrid"></div>
+            </section>
+
+            <section class="editorial-section">
+                <div class="section-heading">
+                    <h2>核心原作人物</h2>
+                    <p>人物档案只记录原作经历与设定。涉及身份揭示与结局的内容受全局剧透防护控制。</p>
+                </div>
+                <div class="people-grid" id="canonPeopleGrid"></div>
+            </section>
+        </section>
+
+        <!-- 模块四：墙内地理志 -->
+        <section id="page-geo" class="page">
+            <div class="banner">
+                <h1>墙内地理志</h1>
+                <p>帕拉迪岛三道巨墙与重要战略地点分布。</p>
+            </div>
+            <div class="geo-layout">
+                <div class="map-panel">
+                    <div class="layer-controls">
+                        <strong>图层控制</strong>
+                        <label><input type="checkbox" checked data-layer="walls"> 三道墙</label>
+                        <label><input type="checkbox" checked data-layer="places"> 关键地点</label>
+                    </div>
+                    <!-- 纯原创 SVG 示意图 -->
+                    <svg class="map-svg" viewBox="0 0 500 500" aria-label="墙内地理示意图">
+                        <!-- 玛丽亚之墙 -->
+                        <circle cx="250" cy="250" r="220" class="wall-circle" data-layer="walls" />
+                        <text x="250" y="40" class="wall-label" text-anchor="middle" data-layer="walls">玛丽亚之墙</text>
+                        
+                        <!-- 罗塞之墙 -->
+                        <circle cx="250" cy="250" r="150" class="wall-circle" data-layer="walls" />
+                        <text x="250" y="110" class="wall-label" text-anchor="middle" data-layer="walls">罗塞之墙</text>
+                        
+                        <!-- 希娜之墙 -->
+                        <circle cx="250" cy="250" r="80" class="wall-circle" data-layer="walls" />
+                        <text x="250" y="180" class="wall-label" text-anchor="middle" data-layer="walls">希娜之墙</text>
+
+                        <!-- 中心点：王都 -->
+                        <circle cx="250" cy="250" r="6" class="map-node" data-id="central" tabindex="0" role="button" aria-label="王都"/>
+                        
+                        <!-- 边缘点：希干希纳区 -->
+                        <circle cx="250" cy="30" r="6" class="map-node" data-id="shiganshina" tabindex="0" role="button" aria-label="希干希纳区"/>
+                        
+                        <!-- 边缘点：特罗斯特区 -->
+                        <circle cx="250" cy="470" r="6" class="map-node" data-id="trost" tabindex="0" role="button" aria-label="特罗斯特区"/>
+                    </svg>
+                </div>
+                <div class="info-panel" id="geoInfoPanel">
+                    <h3>地点详情</h3>
+                    <p style="color: var(--text-muted); margin-top: 10px;">点击左侧地图节点或下方列表查看详细档案。</p>
+                    
+                    <!-- 无障碍备用列表 -->
+                    <h3 style="margin-top: 30px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px;">地点列表</h3>
+                    <ul class="location-list" id="locationList">
+                        <li data-id="central" tabindex="0">希娜之墙 - 王都</li>
+                        <li data-id="shiganshina" tabindex="0">玛丽亚之墙 - 希干希纳区</li>
+                        <li data-id="trost" tabindex="0">罗塞之墙 - 特罗斯特区</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 模块五：同人卷宗 -->
+        <section id="page-fanfic" class="page">
+            <div class="banner fanfic-banner">
+                <div class="fanfic-banner-content">
+                    <div class="fanfic-banner-copy">
+                        <span class="archive-boundary">同人企划 / 独立设定层</span>
+                        <h1>同人卷宗</h1>
+                        <p>收录作者同人小说《进击的巨人：害怕地鸣所以选择无限进化》的角色、世界线与伏笔。原作档案仍只使用原作事实，两层内容明确分区。</p>
+                        <div class="fanfic-progress" aria-label="同人企划进度">
+                            <span>正文进度：<strong>第一卷 / 第17章</strong></span>
+                            <span>当前阶段：<strong>第104期训练兵团</strong></span>
+                            <span>下一关键节点：<strong>850年托洛斯特区</strong></span>
+                            <span>最新章节：<strong>第17章</strong></span>
+                        </div>
+                        <a class="novel-entry-btn novel-entry-btn-banner" href="novel.html">开始阅读《进击的巨人：害怕地鸣所以选择无限进化》</a>
+                    </div>
+                    <figure class="fanfic-cover">
+                        <img src="assets/fanfic-cover.jpg" alt="同人小说《进击的巨人：害怕地鸣所以选择无限进化》封面" loading="eager">
+                        <figcaption>同人企划封面 / 黑手老道 著</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <div class="fanfic-toolbar">
+                <div class="subtabs" role="tablist" aria-label="同人卷宗分类">
+                    <button class="subtab active" id="tab-characters" role="tab" aria-selected="true" aria-controls="panel-characters" data-fanfic-tab="characters">人物卷宗</button>
+                    <button class="subtab" id="tab-worldline" role="tab" aria-selected="false" aria-controls="panel-worldline" data-fanfic-tab="worldline">世界线</button>
+                    <button class="subtab" id="tab-clues" role="tab" aria-selected="false" aria-controls="panel-clues" data-fanfic-tab="clues">伏笔追踪</button>
+                    <button class="subtab" id="tab-powers" role="tab" aria-selected="false" aria-controls="panel-powers" data-fanfic-tab="powers">力量体系</button>
+                    <button class="subtab" id="tab-relations" role="tab" aria-selected="false" aria-controls="panel-relations" data-fanfic-tab="relations">人物关系</button>
+                </div>
+                <div class="fanfic-panel-note" id="fanficPanelNote">人物能力与隐藏身份受全局剧透防护控制</div>
+            </div>
+
+            <div class="fanfic-panel active" id="panel-characters" role="tabpanel" aria-labelledby="tab-characters">
+                <div class="novel-entry-band">
+                    <div>
+                        <span class="novel-entry-kicker">同人小说在线阅读</span>
+                        <strong>最新章节：第17章</strong>
+                    </div>
+                    <a class="novel-entry-btn" href="novel.html">开始阅读《进击的巨人：害怕地鸣所以选择无限进化》</a>
+                </div>
+                <section class="editorial-section">
+                    <div class="section-heading">
+                        <h2>核心人物</h2>
+                        <p>点击档案查看当前定位、力量限制与剧情风险。编号仅用于本站，不代表原作设定。</p>
+                    </div>
+                    <div class="dossier-grid" id="fanficCharacterGrid"></div>
+                </section>
+
+                <section class="editorial-section">
+                    <div class="section-heading">
+                        <h2>双生巨人</h2>
+                        <p>幽影巨人承载尤弥尔的阴暗，信念巨人承载她对自由的执念。两者不是原作九大巨人的替代品。</p>
+                    </div>
+                    <div class="dual-system">
+                        <article class="origin-column shadow">
+                            <span class="origin-kicker">YMIR / SHADOW</span>
+                            <h3>幽影巨人</h3>
+                            <p>霖司体内的同人本源力量，与毒液共生体和赫子共同构成三层战斗体系。</p>
+                            <ul>
+                                <li>躯体隐身，但仍会被触碰与击中。</li>
+                                <li>意志干扰对智慧巨人的效果显著降低。</li>
+                                <li>情绪强化依赖周围负面情绪浓度。</li>
+                                <li>替死代偿只能转嫁一次致命伤害，代价是失去战斗能力。</li>
+                            </ul>
+                        </article>
+                        <div class="origin-core" aria-hidden="true">
+                            <span>同一源点</span>
+                            <strong>尤弥尔</strong>
+                            <span>痛苦 / 执念</span>
+                        </div>
+                        <article class="origin-column belief">
+                            <span class="origin-kicker">YMIR / BELIEF</span>
+                            <h3>信念巨人</h3>
+                            <p>薇亚因“自由之翼”获得的新增巨人体系，是打破原作九大框架的同人变量。</p>
+                            <ul>
+                                <li>净化无垢巨人，使其恢复人类形态。</li>
+                                <li>修复伤势与结构，但高阶效果必须支付巨大体力。</li>
+                                <li>后续复活能力属于终局级代价能力，不应常规使用。</li>
+                                <li>力量耗尽会永久失去巨人之力，并牵动阿克曼血脉代价。</li>
+                            </ul>
+                        </article>
+                    </div>
+                </section>
+            </div>
+
+            <div class="fanfic-panel" id="panel-worldline" role="tabpanel" aria-labelledby="tab-worldline" hidden>
+                <section class="editorial-section">
+                    <div class="section-heading">
+                        <h2>蝴蝶效应时间线</h2>
+                        <p>记录已经发生的世界线偏移，以及文档中已经明确的下一阶段节点。规划节点与正文事实分开标记。</p>
+                    </div>
+                    <div class="story-timeline" id="fanficTimeline"></div>
+                </section>
+            </div>
+
+            <div class="fanfic-panel" id="panel-clues" role="tabpanel" aria-labelledby="tab-clues" hidden>
+                <section class="editorial-section">
+                    <div class="section-heading">
+                        <h2>伏笔追踪</h2>
+                        <p>按身份、世界线、战力和关系归类。关闭全局剧透防护后，可查看可能回收方向。</p>
+                    </div>
+                    <div class="clue-toolbar">
+                        <label for="clueCategory">筛选类别</label>
+                        <select id="clueCategory">
+                            <option value="">全部伏笔</option>
+                            <option value="身份">身份</option>
+                            <option value="世界线">世界线</option>
+                            <option value="战力">战力</option>
+                            <option value="关系">关系</option>
+                        </select>
+                        <span style="color: var(--text-muted); font-size: 13px;">共 <span id="clueCount">0</span> 条</span>
+                    </div>
+                    <div class="clue-board" id="fanficClueBoard"></div>
+                </section>
+            </div>
+
+            <div class="fanfic-panel" id="panel-powers" role="tabpanel" aria-labelledby="tab-powers" hidden>
+                <section class="editorial-section">
+                    <div class="section-heading">
+                        <h2>力量体系</h2>
+                        <p>只整理作者提供的力量设定、使用限制与代价。涉及核心身份与终局能力的内容受剧透防护控制。</p>
+                    </div>
+                    <div class="power-system-grid" id="fanficPowerGrid"></div>
+                </section>
+            </div>
+
+            <div class="fanfic-panel" id="panel-relations" role="tabpanel" aria-labelledby="tab-relations" hidden>
+                <section class="editorial-section">
+                    <div class="section-heading">
+                        <h2>人物关系</h2>
+                        <p>只展示正文与设定文档已经明确的关系、当前立场和风险，不补写未提供的剧情。</p>
+                    </div>
+                    <div class="relationship-grid" id="fanficRelationshipGrid"></div>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>本网站为非官方粉丝项目，所有相关设定与背景均归原作者谏山创及讲谈社所有。</p>
+        <p>巨人档案、历史编年史、兵团与人物及地理志只采用原作事实；同人卷宗只收录作者提供的原创企划，两层内容不混用。</p>
+    </footer>
+
+    <!-- 通用抽屉组件 -->
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+    <div class="drawer" id="drawerPanel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+        <div class="drawer-header">
+            <h2 id="drawerTitle">档案详情</h2>
+            <button class="drawer-close" id="drawerClose" aria-label="关闭详情">&times;</button>
+        </div>
+        <div class="drawer-content" id="drawerContent">
+            <!-- 内容动态注入 -->
+        </div>
+    </div>
+
+    <script>
+        // ================= 数据定义 (严格遵守原作事实) =================
+        const titansData = [
+            { id: 'T01', name: '始祖巨人', alias: '坐标', class: '九大巨人', inheritor: '尤弥尔·弗里茨、格里沙·耶格尔、艾伦·耶格尔', ability: '控制所有尤弥尔子民及无垢巨人，修改记忆', danger: 5, spoiler: true },
+            { id: 'T02', name: '进击的巨人', alias: '先锋', class: '九大巨人', inheritor: '艾伦·克鲁格、格里沙·耶格尔、艾伦·耶格尔', ability: '不受始祖巨人控制，可窥视未来继承者的记忆', danger: 5, spoiler: true },
+            { id: 'T03', name: '超大型巨人', alias: '破坏神', class: '九大巨人', inheritor: '贝特霍尔德·胡佛、阿明·阿诺德', ability: '释放高温蒸汽，产生核爆级破坏力', danger: 5, spoiler: false },
+            { id: 'T04', name: '铠之巨人', alias: '铁壁', class: '九大巨人', inheritor: '莱纳·布朗', ability: '全身覆盖坚硬铠甲，防御力极高', danger: 4, spoiler: false },
+            { id: 'T05', name: '女巨人', alias: '格斗家', class: '九大巨人', inheritor: '阿妮·雷恩哈特', ability: '高机动性，局部硬质化，召唤无垢巨人', danger: 4, spoiler: false },
+            { id: 'T06', name: '兽之巨人', alias: '投石机', class: '九大巨人', inheritor: '吉克·耶格尔', ability: '投射物体，通过脊髓液制造并控制无垢巨人', danger: 5, spoiler: true },
+            { id: 'T07', name: '颚之巨人', alias: '利爪', class: '九大巨人', inheritor: '马塞尔、尤弥尔、波尔柯', ability: '极强的咬合力与利爪，高机动性', danger: 4, spoiler: false },
+            { id: 'T08', name: '车力巨人', alias: '载具', class: '九大巨人', inheritor: '皮克·芬格尔', ability: '长时间维持巨人化，可搭载武器与人员', danger: 3, spoiler: false },
+            { id: 'T09', name: '战锤巨人', alias: '锻造者', class: '九大巨人', inheritor: '威利·戴巴之妹', ability: '利用硬质化制造各种武器，本体藏于晶体中', danger: 5, spoiler: true },
+            { id: 'T10', name: '无垢巨人', alias: 'Pure Titan', class: '无垢巨人', inheritor: '尤弥尔子民', ability: '无自主意识，以吃人为本能', danger: 2, spoiler: false },
+            { id: 'T11', name: '奇行种', alias: 'Abnormal', class: '无垢巨人', inheritor: '尤弥尔子民', ability: '无视人类聚集地，以极快速度进行直线冲刺', danger: 3, spoiler: false }
+        ];
+
+        const historyData = [
+            { id: 'H01', date: '公元前1003年', era: '远古时期', title: '尤弥尔获得巨人之力', desc: '弗利兹王征服尤弥尔部落，尤弥尔沦为奴隶。她在逃亡途中接触未知脊椎生物并融合，获得始祖巨人之力。', key: true, spoiler: false },
+            { id: 'H02', date: '公元前990年', era: '远古时期', title: '九大智慧巨人体系诞生', desc: '尤弥尔替弗利兹王挡下刺杀后死亡，意识进入道路空间。三名女儿分食其尸体，巨人继承体系由此诞生，并逐步分化出九大智慧巨人。', key: true, spoiler: false },
+            { id: 'H03', date: '公元前963年', era: '远古时期', title: '艾尔迪亚入侵马莱', desc: '强盛的艾尔迪亚帝国正式出兵入侵马莱，开启长期对外征战。', key: false, spoiler: false },
+            { id: 'H04', date: '公元前368年', era: '远古时期', title: '马莱亡国与尤弥尔血统扩散', desc: '艾尔迪亚全面压制马莱，蒙提残杀与瓦雷惨案后马莱亡国。历代弗利兹王让尤弥尔血脉与各族通婚，使艾尔迪亚人逐步绑定尤弥尔基因。', key: false, spoiler: false },
+            { id: 'H05', date: '公元242年', era: '墙内时代', title: '大瘟疫与阿克曼、东洋一族遭迫害', desc: '全球性传染病爆发，尤弥尔基因带来的免疫能力使艾尔迪亚人口占比大增。阿克曼与东洋一族不受记忆篡改影响，被王室视为威胁并遭到清洗。', key: true, spoiler: false },
+            { id: 'H06', date: '公元737年', era: '墙内时代', title: '卡尔·弗利兹筑墙避世', desc: '第145代王卡尔·弗利兹联手戴巴家族终结内乱，率部分艾尔迪亚人迁往帕拉迪岛。他动用超大型巨人修筑三道城墙，以地鸣宣言威慑世界，并缔结不战之约。', key: true, spoiler: false },
+            { id: 'H07', date: '公元743年', era: '墙内时代', title: '记忆被篡改，王室隐入雷斯家族', desc: '卡尔·弗利兹清除墙内民众关于岛外的记忆，王室隐姓改姓为雷斯家族，在暗中继续掌控墙内政权，并延续对阿克曼与东洋族的追杀。', key: false, spoiler: true },
+            { id: 'H08', date: '公元743年', era: '墙内时代', title: '三大兵团、宗教与复权势力成形', desc: '马莱开始用脊髓液将死刑犯改造成无垢巨人并投放帕拉迪岛。墙内宪兵、驻屯、调查三大军事体系与壁教、拜巨人教逐渐成型；墙外则出现宗教派系和枭领导的地下复权组织。', key: false, spoiler: false },
+            { id: 'H09', date: '约公元775年', era: '墙内时代', title: '希干希纳区第一次巨人入侵', desc: '拜巨人教暗中开启城门，引发第一次巨人入侵。裘克洛的母亲被巨人吞噬，腹中胎儿侥幸存活，他后来被称作“巨人之子”。', key: false, spoiler: false },
+            { id: 'H10', date: '公元784年', era: '墙内时代', title: '人类确认巨人的击杀方式', desc: '赫尔费与安海尔两名学者证实巨人并非不死不灭，并指出其存在明确击杀方式。', key: false, spoiler: false },
+            { id: 'H11', date: '约公元788年', era: '墙内时代', title: '立体机动装置完成研发', desc: '裘克洛被拜巨人教救出并送入调查兵团，随后联合安海尔与卡迪那研发立体机动装置。人类首次获得高效讨伐巨人的能力，对巨人战争的局势开始逆转。', key: true, spoiler: false },
+            { id: 'H12', date: '公元806年', era: '格里沙与巨人传承时代', title: '格里沙·耶格尔出生', desc: '格里沙·耶格尔出生在雷贝里欧收容区，后来成长为医生并接触艾尔迪亚复权思想。', key: false, spoiler: false },
+            { id: 'H13', date: '公元817年', era: '格里沙与巨人传承时代', title: '妹妹菲被马莱治安官杀害', desc: '格里沙与妹妹菲擅自闯入马莱禁区，菲被治安官杀害。此事成为格里沙仇恨马莱并投身反叛的起点。', key: true, spoiler: false },
+            { id: 'H14', date: '公元824年', era: '格里沙与巨人传承时代', title: '格里沙加入艾尔迪亚复权派', desc: '格里沙凭借医术结识复权派干部，正式加入革命组织。', key: false, spoiler: false },
+            { id: 'H15', date: '公元825年', era: '格里沙与巨人传承时代', title: '格里沙与戴娜成婚，吉克出生', desc: '格里沙与王族后裔戴娜·弗利兹相恋成婚，并诞下长子吉克·耶格尔。', key: false, spoiler: false },
+            { id: 'H16', date: '公元832年', era: '格里沙与巨人传承时代', title: '吉克举报父母，枭传承进击巨人', desc: '吉克为保全自身举报父母与复权派，组织彻底覆灭。戴娜被注射脊髓液并投放帕拉迪岛；卧底枭救下格里沙，把进击的巨人传给他。格里沙随后进入墙内，后被夏迪斯救助并与卡露拉成婚。', key: true, spoiler: true },
+            { id: 'H17', date: '公元835年', era: '格里沙与巨人传承时代', title: '艾伦与第104期核心角色出生', desc: '艾伦·耶格尔出生，阿尔敏、三笠、希斯特莉亚、让、康尼等同龄人陆续出生。莱纳、贝尔托特、阿妮则成为马莱战士候补。', key: false, spoiler: false },
+            { id: 'H18', date: '公元842年', era: '格里沙与巨人传承时代', title: '吉克继承兽之巨人', desc: '吉克成功继承兽之巨人；法尔克与贾碧也在同一年出生。', key: false, spoiler: true },
+            { id: 'H19', date: '公元843年', era: '格里沙与巨人传承时代', title: '马莱新一代战士继承巨人', desc: '莱纳继承铠之巨人，皮克继承车力巨人，阿妮继承女巨人，贝尔托特继承超大型巨人，马塞尔继承颚之巨人。战锤巨人仍由戴巴家族世袭掌控。', key: true, spoiler: true },
+            { id: 'H20', date: '公元845年', era: '格里沙与巨人传承时代', title: '战士队登陆，马塞尔牺牲', desc: '五名马莱战士登陆帕拉迪岛，执行夺取始祖巨人的计划。登陆途中马塞尔为保护莱纳牺牲，被流放的冒牌尤弥尔巨人吞噬，并继承颚之巨人。', key: false, spoiler: true },
+            { id: 'H21', date: '公元845年', era: '格里沙与巨人传承时代', title: '玛丽亚之墙第二次沦陷', desc: '莱纳、阿妮与贝尔托特打破玛丽亚之墙，希干希纳区沦陷。艾伦目睹母亲被吃妈巨吞噬，驱逐巨人与探寻真相的信念由此形成；利威尔也在这一时期正式加入调查兵团。', key: true, spoiler: false },
+            { id: 'H22', date: '公元845年', era: '格里沙与巨人传承时代', title: '进击与始祖汇聚于艾伦', desc: '格里沙受未来艾伦的记忆引导，闯入雷斯教堂吞噬芙莉妲并夺取始祖巨人之力。随后艾伦吞噬格里沙，同时继承进击的巨人与始祖巨人。', key: true, spoiler: true },
+            { id: 'H23', date: '公元846年', era: '格里沙与巨人传承时代', title: '难民被驱赶出墙', desc: '墙内王室以夺回玛利亚之墙为名，驱赶大批底层难民出墙迎击巨人，用消耗人口的方式缓解粮食与统治压力。', key: false, spoiler: false },
+            { id: 'H24', date: '公元850年', era: '正篇核心剧情', title: '女巨人作战，阿妮被封印', desc: '调查兵团多次挫败战士队夺取艾伦的计划。阿妮在女巨人作战中巨人化失败并被水晶封印；吉克与皮克随后登陆帕拉迪岛，正式介入战场。', key: true, spoiler: true },
+            { id: 'H25', date: '公元850年', era: '正篇核心剧情', title: '拉加哥村惨案与坐标觉醒', desc: '吉克释放汽化脊髓液使拉加哥村村民巨人化，分队长米克牺牲。冒牌尤弥尔重获颚之巨人战力；艾伦遭遇吃妈巨时触发坐标共鸣，第一次短暂操控无垢巨人。', key: false, spoiler: true },
+            { id: 'H26', date: '公元850年', era: '正篇核心剧情', title: '王政颠覆，希斯特莉亚登基', desc: '雷斯王室绑架艾伦与希斯特莉亚，肯尼率对人压制部队参与行动。三大兵团联合围剿雷斯家族，罗德变身为120米奇行种；希斯特莉亚斩杀罗德并登基为女王。', key: true, spoiler: true },
+            { id: 'H27', date: '公元850年', era: '正篇核心剧情', title: '玛利亚之墙夺回战', desc: '调查兵团在希干希纳区与兽之巨人、铠之巨人决战。艾尔文为打开战局主动赴死，阿尔敏吞噬贝尔托特并继承超大型巨人；冒牌尤弥尔则被波尔克吞噬。', key: true, spoiler: true },
+            { id: 'H28', date: '公元850年', era: '正篇核心剧情', title: '艾伦窥见地鸣的未来', desc: '夺回战结束后，艾伦触碰希斯特莉亚的手掌，看到自己终将发动地鸣并覆灭世界八成人口的未来。', key: true, spoiler: true },
+            { id: 'H29', date: '公元851年', era: '正篇核心剧情', title: '岛内分裂与安乐死计划', desc: '帕拉迪岛内部形成弗洛克主战派与韩吉和平派的对立。吉克提出与艾伦联动启动始祖之力，对全体艾尔迪亚人实施绝育；中东联合国也向马莱宣战。', key: true, spoiler: true },
+            { id: 'H30', date: '公元851年', era: '正篇核心剧情', title: '义勇军与红酒脊髓液暗线', desc: '伊莲娜带领义勇军投靠帕拉迪岛，并把掺有吉克脊髓液的红酒输送给岛内高层，为之后的政变与胁迫埋下伏笔。反马莱义勇军正式成立。', key: false, spoiler: true },
+            { id: 'H31', date: '公元852年', era: '正篇核心剧情', title: '帕拉迪岛港口建成与对外谈判', desc: '帕拉迪岛现代化港口建成，希兹尔国特使东人清美来访。双方围绕地鸣实验、岛内军力和王族血脉延续展开谈判。', key: false, spoiler: true },
+            { id: 'H32', date: '公元853年', era: '正篇核心剧情', title: '调查兵团登陆马莱，艾伦离队', desc: '调查兵团八人小队秘密登陆马莱。艾伦与小队产生分歧后独自潜伏雷贝利欧医院，并与吉克秘密接洽；弗洛克则在岛内收拢少壮主战势力。', key: false, spoiler: true },
+            { id: 'H33', date: '公元854年', era: '正篇核心剧情', title: '雷贝利欧奇袭战', desc: '马莱击败中东联合国后，威利·戴巴在雷贝利欧公开宣战。艾伦现身开战并斩杀威利，夺取战锤巨人之力。', key: true, spoiler: true },
+            { id: 'H34', date: '公元854年', era: '正篇核心剧情', title: '萨莎牺牲，耶格尔派掌权', desc: '贾碧开枪射杀萨莎，104期小队失去重要同伴。岛内总统萨克雷被少壮派炸死，艾伦与弗洛克越狱，耶格尔派正式诞生；红酒脊髓液伏笔生效，皮克西斯等高层受制。', key: true, spoiler: true },
+            { id: 'H35', date: '公元854年', era: '正篇核心剧情', title: '吉克与利威尔进入道路', desc: '吉克偷袭利威尔失败后自爆濒死，被道路空间中的始祖尤弥尔救下。艾伦被贾碧诱至天台，马莱大军突袭希干希纳，艾伦与吉克同时进入道路空间。', key: false, spoiler: true },
+            { id: 'H36', date: '公元854年', era: '正篇核心剧情', title: '完全体始祖之力与地鸣启动', desc: '艾伦唤醒始祖尤弥尔，解锁完全体始祖之力，全域地鸣正式开启。格里沙的记忆封印解除，艾伦过去的失忆与轮回伏笔被全部揭晓。', key: true, spoiler: true },
+            { id: 'H37', date: '公元854年', era: '正篇核心剧情', title: '救世小队与最终决战', desc: '韩吉联合残余马莱战力组建救世小队，兵分两路阻止地鸣。弗洛克炸毁飞机油箱，韩吉独自迎战地鸣巨人并牺牲；阿尔敏在道路中唤醒吉克，利威尔斩杀吉克，安乐死计划破产。', key: true, spoiler: true },
+            { id: 'H38', date: '公元854年', era: '正篇核心剧情', title: '艾伦消亡，巨人诅咒解除', desc: '最终决战落幕，三笠斩杀艾伦。艾伦消亡，始祖尤弥尔释怀消散，延续两千年的巨人诅咒解除，所有艾尔迪亚人恢复为普通人类。', key: true, spoiler: true },
+            { id: 'H39', date: '约公元857年', era: '结局尾声', title: '三笠守护艾伦的墓碑', desc: '多年后，三笠长期驻守帕拉迪岛，守护艾伦的墓碑。故事迎来最终落幕。', key: false, spoiler: true }
+        ];
+
+        const historyHints = {
+            H01: '奴隶少女在逃亡中获得始祖之力。',
+            H02: '三名女儿分食遗体，九大巨人体系诞生。',
+            H03: '艾尔迪亚开始长期入侵马莱。',
+            H04: '马莱亡国，尤弥尔血统扩散至艾尔迪亚全族。',
+            H05: '免疫者遭忌惮，阿克曼与东洋族被清洗。',
+            H06: '卡尔·弗利兹退守帕拉迪岛，筑起三道墙。',
+            H07: '王室改姓雷斯，用始祖之力改写墙内记忆。',
+            H08: '三大兵团、宗教派系与复权组织逐步成形。',
+            H09: '拜巨人教开门，第一次巨人入侵爆发。',
+            H10: '学者确认巨人并非不死不灭。',
+            H11: '立体机动装置问世，对巨人战争开始逆转。',
+            H12: '格里沙出生在雷贝里欧收容区。',
+            H13: '妹妹菲之死埋下格里沙反叛的种子。',
+            H14: '格里沙正式加入艾尔迪亚复权派。',
+            H15: '格里沙与戴娜成婚，长子吉克出生。',
+            H16: '吉克举报父母，枭把进击巨人传给格里沙。',
+            H17: '艾伦与第104期核心角色相继出生。',
+            H18: '吉克继承兽之巨人，法尔克与贾碧出生。',
+            H19: '马莱五名战士继承巨人之力。',
+            H20: '战士队登陆，马塞尔为保护莱纳牺牲。',
+            H21: '三道墙中的第一道失守，希干希纳沦陷。',
+            H22: '艾伦同时继承进击巨人与始祖巨人。',
+            H23: '王室驱赶难民出墙，以人口消耗换取稳定。',
+            H24: '阿妮被水晶封印，吉克与皮克随后登陆。',
+            H25: '拉加哥村惨案，艾伦首次触发坐标。',
+            H26: '三大兵团围剿雷斯家族，希斯特利亚登基。',
+            H27: '调查兵团夺回玛利亚之墙，阿尔敏继承超大型。',
+            H28: '艾伦触碰希斯特利亚，窥见地鸣的未来。',
+            H29: '岛内路线分裂，吉克提出安乐死计划。',
+            H30: '义勇军带来援助，也埋下红酒脊髓液暗线。',
+            H31: '帕拉迪岛港口与外交线打开。',
+            H32: '调查兵团登陆马莱，艾伦独自潜往雷贝利欧。',
+            H33: '威利·戴巴宣战，雷贝利欧奇袭爆发。',
+            H34: '萨莎牺牲，耶格尔派夺权，红酒计划生效。',
+            H35: '吉克与利威尔进入道路，马莱突袭希干希纳。',
+            H36: '艾伦唤醒始祖尤弥尔，地鸣正式启动。',
+            H37: '救世小队阻止地鸣，韩吉与吉克先后死亡。',
+            H38: '三笠斩杀艾伦，两千年巨人诅咒终结。',
+            H39: '多年后，三笠仍守在艾伦墓碑旁。'
+        };
+
+        const geoData = {
+            central: { name: '王都 (希娜之墙内)', type: '行政区', desc: '中央政府与宪兵团总部所在地，墙内最安全也最腐败的地方。拥有地下街。', spoiler: false },
+            shiganshina: { name: '希干希纳区 (玛丽亚之墙)', type: '城镇', desc: '位于玛丽亚之墙最南端的突出区域，艾伦与三笠的故乡。845年被铠之巨人攻破。', spoiler: false },
+            trost: { name: '特罗斯特区 (罗塞之墙)', type: '城镇', desc: '位于罗塞之墙南端的区域。850年在此爆发了著名的特罗斯特区攻防战。', spoiler: false }
+        };
+
+        // ================= 原作兵团与人物数据 =================
+        const corpsData = [
+            {
+                id: 'CP01',
+                name: '调查兵团',
+                role: '壁外调查 / 讨伐巨人',
+                summary: '承担墙外探索、巨人调查与夺回失地任务的作战部队，以自由之翼为纹章。',
+                tags: ['壁外调查', '巨人研究', '自由之翼'],
+                detail: '调查兵团负责走出城墙执行远征，研究巨人并寻找人类生存与真相的线索。团员伤亡率长期极高，但在埃尔文、韩吉、利威尔等人领导下逐渐成为推动政治与战争转折的核心力量。',
+                facts: [
+                    '标志为“自由之翼”纹章。',
+                    '长期进行壁外调查、巨人捕获与领土情报任务。',
+                    '艾尔文·史密斯曾任第13任团长，韩吉·佐耶继任第14任团长。',
+                    '在夺回玛利亚之墙和推翻王政的过程中发挥关键作用。'
+                ]
+            },
+            {
+                id: 'CP02',
+                name: '驻屯兵团',
+                role: '城墙防卫 / 炮击与疏散',
+                summary: '负责三道巨墙日常守备、炮台维护、难民疏散及巨人突破后的防御作战。',
+                tags: ['城墙守备', '炮击部队', '灾害疏散'],
+                detail: '驻屯兵团常驻于各大城墙与城区，承担日常警戒、火炮维护、城门管理和灾害应对。超大型巨人再次出现时，驻屯兵团与训练兵、调查兵团共同参与特罗斯特区防卫。',
+                facts: [
+                    '主要职责是守卫三道城墙及应对突发入侵。',
+                    '在多特·皮克西斯等指挥官的领导下负责墙内防务。',
+                    '特罗斯特区攻防战中承担疏散、炮击和封锁任务。'
+                ]
+            },
+            {
+                id: 'CP03',
+                name: '宪兵团',
+                role: '墙内治安 / 王都警备',
+                summary: '在希娜之墙内维持治安并执行王政府命令，训练成绩前列者可申请加入。',
+                tags: ['墙内治安', '王都警备', '前十志愿'],
+                detail: '宪兵团负责墙内城市治安、王都警备和中央政府命令的执行。由于工作地点在内地、远离壁外战场，长期被许多训练兵视为最安全的去向。',
+                facts: [
+                    '主要驻守希娜之墙内的城市与王都。',
+                    '训练兵团毕业成绩前十名通常拥有申请加入宪兵团的资格。',
+                    '在王政篇中，部分宪兵与中央王权及腐败体系关系密切。'
+                ]
+            },
+            {
+                id: 'CP04',
+                name: '训练兵团',
+                role: '新兵基础训练 / 军事教育',
+                summary: '培养未来宪兵、驻屯兵和调查兵的训练机构，第104期是正篇的核心群像。',
+                tags: ['第104期', '立体机动训练', '三年课程'],
+                detail: '训练兵团负责新兵的基础军事教育、格斗、立体机动装置训练与巨人知识教学。毕业生可根据成绩与志愿进入宪兵团、驻屯兵团或调查兵团。',
+                facts: [
+                    '正篇重点描写第104期训练兵。',
+                    '夏迪斯·基斯曾任第104期教官。',
+                    '综合成绩前十名毕业后可优先选择进入宪兵团。',
+                    '艾伦、三笠、阿尔敏、莱纳、阿妮、贝尔托特、希斯特利亚与尤弥尔均为第104期成员。'
+                ]
+            },
+            {
+                id: 'CP05',
+                name: '中央宪兵',
+                role: '王政内部镇压 / 要人护卫',
+                summary: '直接服务王室与中央贵族、负责秘密镇压异见的内部武装。',
+                tags: ['中央王权', '内部肃清', '对人压制'],
+                detail: '中央宪兵是维护王政府与贵族统治的内部力量，负责情报封锁、异见镇压和高层要人保护。肯尼·阿克曼率领的对人压制部队是其中执行暗杀与秘密行动的特殊单位。',
+                facts: [
+                    '不以壁外作战为主要任务，重点是维护中央王权。',
+                    '参与压制调查兵团对真相的追查与秘密行动。',
+                    '肯尼·阿克曼曾率领对人压制部队执行中央任务。'
+                ]
+            }
+        ];
+
+        const canonPeopleData = [
+            {
+                id: 'P01',
+                name: '艾伦·耶格尔',
+                alias: '耶格尔家次子',
+                publicRole: '第104期训练兵 / 调查兵团',
+                secretRole: '进击的巨人、始祖巨人继承者',
+                publicSummary: '出生于希干希纳区，渴望走出城墙并亲眼看到外面的世界。',
+                fullSummary: '艾伦在845年玛利亚之墙沦陷后加入第104期训练兵团。他追求自由、行动冲动，后来继承进击的巨人与始祖巨人之力，逐渐成为改变艾尔迪亚命运的核心人物。',
+                tags: ['第104期', '耶格尔家', '自由'],
+                facts: [
+                    '与三笠、阿尔敏在希干希纳区一起长大。',
+                    '845年目睹母亲卡露拉被巨人吞噬，立志驱逐巨人。',
+                    '继承进击的巨人与始祖巨人之力。',
+                    '最终发动地鸣，并在结局中被三笠斩杀。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P02',
+                name: '三笠·阿克曼',
+                alias: '红围巾',
+                publicRole: '第104期训练兵 / 调查兵团',
+                secretRole: '阿克曼一族',
+                publicSummary: '艾伦与阿尔敏的青梅竹马，训练成绩出众，始终把同伴的安全放在首位。',
+                fullSummary: '三笠在希干希纳区与艾伦、阿尔敏一起长大，父母遇害后被耶格尔家收养。她是第104期最强的训练兵之一，拥有阿克曼一族觉醒后的战斗能力。',
+                tags: ['第104期', '红围巾', '青梅竹马'],
+                facts: [
+                    '父母遇害后被耶格尔家收留，与艾伦共同成长。',
+                    '拥有阿克曼一族觉醒后的战斗能力。',
+                    '长期将保护艾伦视为自己的核心选择。',
+                    '最终在道路空间的影响下亲手斩杀艾伦。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P03',
+                name: '阿尔敏·阿诺德',
+                alias: '阿诺德家孙子',
+                publicRole: '第104期训练兵 / 调查兵团',
+                secretRole: '超大型巨人继承者',
+                publicSummary: '聪明、善于分析，梦想看到书中所写的海洋与墙外世界。',
+                fullSummary: '阿尔敏从小因体弱而受欺负，但凭借出色的推理与战略判断多次救下同伴。玛利亚之墙夺回战后，他继承贝尔托特的超大型巨人之力。',
+                tags: ['第104期', '战略分析', '海洋'],
+                facts: [
+                    '与艾伦、三笠在希干希纳区一起长大。',
+                    '多次依靠观察、推理和谈判改变战局。',
+                    '玛利亚之墙夺回战后继承超大型巨人。',
+                    '在道路空间中与吉克对话，推动最终战局变化。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P04',
+                name: '利威尔·阿克曼',
+                alias: '人类最强士兵',
+                publicRole: '调查兵团兵长',
+                secretRole: '阿克曼一族',
+                publicSummary: '调查兵团兵长，以极强的立体机动战斗能力闻名。',
+                fullSummary: '利威尔出生于地下街，后来在调查兵团作战。他虽然是阿克曼一族，却没有依附于王政，而是长期与埃尔文、韩吉并肩作战，并在最终战局中发挥决定性作用。',
+                tags: ['调查兵团', '兵长', '地下街'],
+                facts: [
+                    '出生于地下街，曾与肯尼共同生活。',
+                    '被公认为拥有最强的立体机动战斗能力。',
+                    '长期担任调查兵团的核心战力与埃尔文的伙伴。',
+                    '最终斩杀吉克，阻止安乐死计划。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P05',
+                name: '埃尔文·史密斯',
+                alias: '调查兵团团长',
+                publicRole: '调查兵团第13任团长',
+                publicSummary: '以冷静的战略判断和强大领导力推动调查兵团寻找墙外真相。',
+                fullSummary: '埃尔文通过“死亡冲锋”逐渐掌握调查兵团领导权，并将寻找格里沙地下室与墙外真相作为核心目标。他在玛利亚之墙夺回战中主动率领新兵冲锋，为利威尔创造击败兽之巨人的机会。',
+                tags: ['调查兵团', '团长', '战略'],
+                facts: [
+                    '担任调查兵团第13任团长。',
+                    '相信地下室与墙外真相能够改变人类处境。',
+                    '将推翻王政与夺回玛利亚之墙作为关键目标。',
+                    '在玛利亚之墙夺回战中牺牲。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P06',
+                name: '韩吉·佐耶',
+                alias: '巨人研究者',
+                publicRole: '调查兵团分队长 / 第14任团长',
+                publicSummary: '对巨人充满研究热情的调查兵团分队长，具有出色的现场判断力。',
+                fullSummary: '韩吉长期负责巨人生理与行动研究，是调查兵团的重要指挥官。埃尔文牺牲后，韩吉继任第14任团长，并在灭世危机中坚持阻止地鸣。',
+                tags: ['调查兵团', '巨人研究', '第14任团长'],
+                facts: [
+                    '研究巨人的习性、再生与特殊能力。',
+                    '曾在特罗斯特区审问艾伦与三笠，并研究超大型巨人。',
+                    '埃尔文牺牲后接任调查兵团团长。',
+                    '在阻止地鸣时为救世小队争取起飞时间而牺牲。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P07',
+                name: '莱纳·布朗',
+                alias: '第104期训练兵',
+                publicRole: '第104期训练兵',
+                secretRole: '铠之巨人继承者 / 马莱战士',
+                publicSummary: '来自第104期训练兵团，与贝尔托特、阿妮关系紧密。',
+                fullSummary: '莱纳是马莱派往帕拉迪岛的战士之一，继承铠之巨人。他在长期潜伏中产生“战士”与“士兵”的双重人格，并在同伴责任、马莱任务与帕拉迪岛生活之间不断撕裂。',
+                tags: ['第104期', '战士候补', '铠之巨人'],
+                facts: [
+                    '马莱战士候补，继承铠之巨人。',
+                    '与贝尔托特、阿妮、马塞尔共同登陆帕拉迪岛。',
+                    '长期在“马莱战士”与“第104期士兵”身份之间挣扎。',
+                    '是玛利亚之墙夺回战中的主要对手之一。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P08',
+                name: '阿妮·雷恩哈特',
+                alias: '第104期训练兵',
+                publicRole: '第104期训练兵',
+                secretRole: '女巨人继承者 / 马莱战士',
+                publicSummary: '沉默寡言但格斗能力极强的第104期训练兵。',
+                fullSummary: '阿妮是马莱战士队成员，继承女巨人。她负责潜入调查兵团内部寻找始祖巨人，在女巨人作战失败后以水晶硬质化将自己封印。',
+                tags: ['第104期', '格斗术', '女巨人'],
+                facts: [
+                    '马莱战士候补，继承女巨人。',
+                    '以女巨人身份袭击调查兵团并寻找艾伦。',
+                    '拥有局部硬质化、高机动格斗与巨人呼唤能力。',
+                    '败露后以水晶封印自身，直到后期才再次苏醒。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P09',
+                name: '贝尔托特·胡佛',
+                alias: '第104期训练兵',
+                publicRole: '第104期训练兵',
+                secretRole: '超大型巨人继承者 / 马莱战士',
+                publicSummary: '性格安静、常与莱纳同行的高个子训练兵。',
+                fullSummary: '贝尔托特是马莱战士队成员，继承超大型巨人。他与莱纳、阿妮、马塞尔共同执行夺取始祖巨人的任务，并在玛利亚之墙夺回战中牺牲于阿尔敏之手。',
+                tags: ['第104期', '超大型巨人', '马莱战士'],
+                facts: [
+                    '马莱战士候补，继承超大型巨人。',
+                    '参与845年攻破希干希纳区的行动。',
+                    '性格内敛，长期依赖莱纳作出决定。',
+                    '在玛利亚之墙夺回战中被阿尔敏吞噬。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P10',
+                name: '希斯特利亚',
+                alias: '赫里斯塔·兰斯',
+                publicRole: '第104期训练兵',
+                secretRole: '雷斯家后裔 / 帕拉迪岛女王',
+                publicSummary: '训练兵团中以“赫里斯塔·兰斯”为名生活，个性善良，希望成为有用的人。',
+                fullSummary: '希斯特利亚是雷斯王族后裔，在训练兵团中化名赫里斯塔。王政篇结束后，她选择面对自己的血脉与责任，登基成为帕拉迪岛女王。',
+                tags: ['第104期', '雷斯家', '赫里斯塔'],
+                facts: [
+                    '以“赫里斯塔·兰斯”的化名加入第104期训练兵团。',
+                    '真实身份为雷斯王族后裔，与尤弥尔关系密切。',
+                    '在王政篇中拒绝继续逃避，亲手斩杀罗德·雷斯。',
+                    '随后登基为帕拉迪岛女王。'
+                ],
+                spoiler: true
+            },
+            {
+                id: 'P11',
+                name: '尤弥尔',
+                alias: '颚之巨人继承者',
+                publicRole: '第104期训练兵',
+                secretRole: '颚之巨人继承者',
+                publicSummary: '第104期训练兵，性格直率，长期守护在希斯特利亚身边。',
+                fullSummary: '尤弥尔原本是被马莱流放到帕拉迪岛的艾尔迪亚人，长期以无垢巨人形态游荡。她吞噬马塞尔后恢复人形并继承颚之巨人，随后以训练兵身份进入墙内社会。',
+                tags: ['第104期', '颚之巨人', '希斯特利亚'],
+                facts: [
+                    '吞噬马塞尔后恢复人形并继承颚之巨人。',
+                    '在第104期训练兵团中以普通训练兵身份行动。',
+                    '将保护希斯特利亚视为自己最重要的选择。',
+                    '最终被波尔克吞噬，并在临终前留下书信。'
+                ],
+                spoiler: true
+            }
+        ];
+
+        // ================= 同人卷宗数据 =================
+        const fanficCharacters = [
+            {
+                id: 'F01',
+                name: '霖司',
+                alias: '化名：林兹·克鲁格',
+                role: '穿越者 / 幽影巨人宿主',
+                publicSummary: '以“林兹”的身份进入耶格尔家，并借助调查兵团的合作身份参与第104期训练。',
+                tags: ['无限进化', '毒液共生体', '赫子', '剧情预知'],
+                position: '当前与肯尼对峙后取得初步合作，并通过费德接触到743年的阿克曼旧史。',
+                powers: [
+                    '毒液共生体：形变、防御、恢复与近身战斗。',
+                    '赫子：第二次进化后的穿刺与突袭体系，目前尚未正式展开。',
+                    '幽影巨人：隐身、意志干扰、情绪强化与一次替死代偿。'
+                ],
+                risk: '掌握过多原作信息是优势，也是叙事风险。蝴蝶效应已经让部分预知失效，后续需要让他的判断持续出现偏差。',
+                spoiler: false
+            },
+            {
+                id: 'F02',
+                name: '薇亚',
+                alias: '失忆者 / 林兹的公开女友',
+                role: '身份未定',
+                secretRole: '阿克曼幸存者 / 信念巨人',
+                publicSummary: '从长发奇行种后颈中救出的少女，失忆、依赖霖司，并逐渐表现出异常的身体能力。',
+                tags: ['人形后颈', '超常反射', '自由触发', '假扮情侣'],
+                position: '目前仍被限制在训练基地附近，由霖司以保护为名控制行动范围；与希斯特莉亚、尤弥尔建立了初步关系。',
+                powers: [
+                    '尚未觉醒的阿克曼战斗本能。',
+                    '信念巨人的净化与修复能力，预计在托洛斯特区首次显现。',
+                    '“自由”一词会触发与尤弥尔相关的剧烈头痛。'
+                ],
+                risk: '她必须是独立角色，而不是只等待霖司安排的功能性女主角。后续需要让她拥有自己的判断、秘密和拒绝权。',
+                spoiler: true
+            },
+            {
+                id: 'F03',
+                name: '卡露拉·耶格尔',
+                alias: '被保留的母亲',
+                role: '世界线变量',
+                secretRole: '隐居于道琼村的幸存者',
+                publicSummary: '845年玛利亚之墙沦陷时获救，但没有回到艾伦身边。',
+                tags: ['845幸存', '道琼村', '书信', '未完成的重逢'],
+                position: '与阿尔敏的爷爷一同受布劳斯家照顾，通过书信与霖司保持联系。',
+                powers: [
+                    '没有战斗能力。',
+                    '她的存活改变了艾伦失去母亲的原点，也让霖司背负了隐瞒事实的责任。'
+                ],
+                risk: '卡露拉一旦与艾伦重逢，将同时改写艾伦的动机、格里沙的遗愿和霖司的信任基础，不能只当作彩蛋处理。',
+                spoiler: true
+            },
+            {
+                id: 'F04',
+                name: '肯尼·阿克曼',
+                alias: '割喉者肯尼',
+                role: '地下城线 / 对人压制部队',
+                publicSummary: '掌握阿克曼旧史与地下城人脉，被霖司用秘密和“救你一命”的承诺撬开合作入口。',
+                tags: ['阿克曼', '脊髓液', '地下城', '危险盟友'],
+                position: '已经从武力试探转为暂时合作，但仍未真正臣服，正在带霖司接触费德。',
+                powers: [
+                    '阿克曼级别的战斗能力与实战判断。',
+                    '熟悉地下街、黑市和王政暗线。'
+                ],
+                risk: '肯尼的合作必须建立在利益与恐惧的平衡上。他一旦确认霖司的判断失误，会立刻反咬。',
+                spoiler: false
+            }
+        ];
+
+        const fanficTimeline = [
+            {
+                date: '844年',
+                title: '霖司进入希干希纳区',
+                desc: '霖司以乞丐身份结识阿尔敏、艾伦与三笠，并借“克鲁格”之名进入耶格尔家。',
+                divergence: '主角与原作主角团建立了早于剧情开端的家庭关系，形成后续身份错位的根源。'
+            },
+            {
+                date: '845年',
+                title: '玛利亚之墙提前沦陷',
+                desc: '超大型巨人破墙，霖司代替卡露拉直面戴娜，第一次进化为毒液共生体。',
+                divergence: '卡露拉与阿尔敏的爷爷获救，艾伦认为霖司已经死亡，原作的家庭创伤被替换。'
+            },
+            {
+                date: '846年',
+                title: '被隐藏的幸存者',
+                desc: '卡露拉与阿诺德隐居道琼村；霖司在难民区确认回乡三人组的行踪。',
+                divergence: '艾伦仍以为母亲活着但失踪，卡露拉则知道霖司活着，双方信息完全不对称。'
+            },
+            {
+                date: '847年',
+                title: '第104期与兵团合作',
+                desc: '霖司以特殊助理身份进入训练基地，向艾尔文展示毒液并交出高频声波、高温两项弱点。',
+                divergence: '调查兵团提前掌握超常战力，也提前拥有了一套针对霖司的反制知识。'
+            },
+            {
+                date: '847年',
+                title: '薇亚被发现',
+                desc: '奇行种后颈中出现人类少女，薇亚以失忆状态进入霖司的宿舍。',
+                divergence: '“无垢巨人不能保留人形”的认知被打破，新的智慧巨人变量出现。'
+            },
+            {
+                date: '847年',
+                title: '阿克曼线索交汇',
+                desc: '三笠观察到薇亚的超常反射，霖司转而寻找肯尼和费德，追查743年的家族分岔。',
+                divergence: '薇亚的身世从巨人谜题转为阿克曼谜题，两条线索开始重叠。'
+            },
+            {
+                date: '850年',
+                title: '托洛斯特区攻防战',
+                desc: '规划节点：艾伦身份暴露，薇亚首次发动信念巨人能力，霖司第二次进化并介入铠之巨人战斗。',
+                divergence: '净化一名无垢巨人、救下马尔科并继续隐藏莱纳身份，将同时改变战局和人物关系。',
+                planned: true
+            }
+        ];
+
+        const fanficClues = [
+            {
+                id: 'C01',
+                category: '世界线',
+                priority: 'core',
+                title: '系统奖励的是世界线偏移',
+                evidence: '结识关键人物、代卡露拉赴死、薇亚听到“自由”时，系统都给出了进化点。',
+                question: '霖司究竟是在阻止悲剧，还是在替系统制造更大的剧情偏转？',
+                payoff: '可把“推动世界进度”解释为系统对因果扰动的奖励。霖司越救，世界线越偏离预知，最终可能反过来加速地鸣。'
+            },
+            {
+                id: 'C02',
+                category: '身份',
+                priority: 'high',
+                title: '克鲁格身份存在时间裂缝',
+                evidence: '霖司声称12岁时被“哥哥”克鲁格送出马莱，但克鲁格把进击巨人交给格里沙的时间更早。',
+                question: '格里沙为什么没有核对这段叙述？',
+                payoff: '建议把谎言改成半真半假，或让格里沙当时因戴娜之名失去判断。后续可以成为艾尔文调查霖司的突破口。'
+            },
+            {
+                id: 'C03',
+                category: '关系',
+                priority: 'core',
+                title: '卡露拉活着，艾伦却不知道',
+                evidence: '卡露拉在道琼村生活并写信给霖司，艾伦仍以为她失踪。',
+                question: '重逢会发生，还是秘密会先被敌人利用？',
+                payoff: '最适合放在王政篇或玛利亚之墙夺回战后。它应改变艾伦对“家”和牺牲的理解，而不是制造廉价惊喜。'
+            },
+            {
+                id: 'C04',
+                category: '身份',
+                priority: 'high',
+                title: '薇亚从无垢巨人后颈中完整出现',
+                evidence: '她有失忆、人形身体和自主意识，与无垢巨人的基本规则冲突。',
+                question: '她是新增智慧巨人，还是尤弥尔规则中的例外？',
+                payoff: '应与“自由之翼”之花、尤弥尔执念和信念巨人绑定。不要仅用系统赠送的新角色来解释。'
+            },
+            {
+                id: 'C05',
+                category: '世界线',
+                priority: 'high',
+                title: '“自由”会触发薇亚的头痛',
+                evidence: '霖司第一次向她解释自由时，系统给出进化点，薇亚同时剧烈头痛。',
+                question: '这是记忆回流，还是始祖尤弥尔在借她感知自由？',
+                payoff: '可作为尤弥尔意识被动苏醒的早期证据，也可让薇亚逐渐看到不属于自己的记忆。'
+            },
+            {
+                id: 'C06',
+                category: '身份',
+                priority: 'high',
+                title: '薇亚拥有阿克曼式反射',
+                evidence: '她瞬间躲开飞溅的玻璃碎片，三笠随后用“体内突然涌出力量”试探她。',
+                question: '阿克曼血统为什么能与巨人化共存？',
+                payoff: '需要把“阿克曼不能巨人化”写成世界内普遍认知，再由薇亚成为例外，最好与尤弥尔的执念直接相关。'
+            },
+            {
+                id: 'C07',
+                category: '关系',
+                priority: 'high',
+                title: '莱纳在用闲聊试探薇亚',
+                evidence: '他询问薇亚住在哪里、霖司教了她什么，并表现出与士兵人格相符的亲近。',
+                question: '莱纳是在确认战力，还是已经对薇亚产生私人执念？',
+                payoff: '让莱纳的士兵人格与战士任务正面冲突。托洛斯特区可以与霖司交手，但暂不揭穿身份。'
+            },
+            {
+                id: 'C08',
+                category: '战力',
+                priority: 'high',
+                title: '阿尼的尖刺戒指被夺走',
+                evidence: '霖司在山上点名三人组身份后，取走了阿尼用来划伤自己的戒指。',
+                question: '阿尼还能用什么方式触发巨人化？',
+                payoff: '这是压制女巨人的短期手段，也会迫使阿尼改变习惯。若她之后仍能顺利变身，应交代替代触发方式。'
+            },
+            {
+                id: 'C09',
+                category: '战力',
+                priority: 'high',
+                title: '毒液的弱点已经交给调查兵团',
+                evidence: '霖司主动告诉艾尔文和利威尔：高频声波与高温。',
+                question: '这份情报什么时候会反过来指向霖司？',
+                payoff: '艾尔文不可能只把它当成信任证明，也会当成应急预案。王政篇或内部决裂时可以让它成为伏笔。'
+            },
+            {
+                id: 'C10',
+                category: '身份',
+                priority: 'core',
+                title: '三笠已经接近识破林兹',
+                evidence: '薇亚说出“林兹·克鲁格”的全名，三笠又把旧日语气、眼神和训练回忆拼在一起。',
+                question: '她会先确认身份，还是先质问霖司为什么隐瞒母亲？',
+                payoff: '三笠适合成为第一个确认霖司真实身份的人。她的追问也应迫使霖司面对自己只把他人当成棋子的倾向。'
+            },
+            {
+                id: 'C11',
+                category: '关系',
+                priority: 'high',
+                title: '肯尼私藏脊髓液与“一命”承诺',
+                evidence: '霖司用脊髓液秘密取得谈话资格，又承诺在肯尼濒死时救他一次。',
+                question: '霖司会兑现承诺，还是把肯尼的死当成无法改动的节点？',
+                payoff: '如果肯尼最终仍被重伤，霖司是否救他将成为价值选择。救下肯尼会改变利威尔与阿克曼线的收束。'
+            },
+            {
+                id: 'C12',
+                category: '世界线',
+                priority: 'core',
+                title: '托洛斯特区的净化者与马尔科',
+                evidence: '规划中薇亚会首次净化一名无垢巨人，霖司则第二次进化并救下马尔科。',
+                question: '这两个获救者会如何改变调查兵团的内部结构？',
+                payoff: '净化者应早有身份线索，不能临时成为忠心部下。马尔科存活则会直接改变让、莱纳与调查兵团的政治判断。'
+            },
+            {
+                id: 'C13',
+                category: '世界线',
+                priority: 'core',
+                title: '幽影与信念指向尤弥尔的终局',
+                evidence: '设定将两名新增巨人分别绑定尤弥尔的阴暗与自由执念。',
+                question: '最终被解决的究竟是地鸣，还是尤弥尔对爱与自由的创伤？',
+                payoff: '终局更适合让霖司与薇亚共同完成一次选择，而不是单纯叠加战力击败敌人。复活艾伦应保留为高代价终局选项。'
+            }
+        ];
+
+        const fanficPowerSystems = [
+            {
+                id: 'PW01',
+                owner: '霖司',
+                name: '毒液共生体',
+                tone: 'shadow',
+                summary: '无限进化体系中的第一层基础躯体战力，可与宿主共同行动并进行形态变化。',
+                points: [
+                    '可自由形变，用于防御、近身战斗与身体适配。',
+                    '与霖司构成共生关系，能够接管或协同控制身体。',
+                    '在进化体系中作为基础躯体战力使用。'
+                ],
+                limits: '受系统约束，不能单独离开宿主行动。',
+                spoiler: false
+            },
+            {
+                id: 'PW02',
+                owner: '霖司',
+                name: '赫子',
+                tone: 'shadow',
+                summary: '与毒液躯体高度适配的第二层战斗体系，用于强化近战维度。',
+                points: [
+                    '叠加穿刺能力与突袭方式。',
+                    '提供再生补强，与毒液能力形成互补。',
+                    '规划中属于第二次进化体系，当前正文尚未正式展开实战。'
+                ],
+                limits: '文档只给出能力方向，没有单独列出赫子的额外数值上限；作为三体系之一，仍受体内力量互相侵蚀与精神负担的总体约束。',
+                spoiler: false
+            },
+            {
+                id: 'PW03',
+                owner: '霖司',
+                name: '幽影巨人',
+                tone: 'shadow',
+                summary: '霖司三位一体力量的核心本源，源于尤弥尔数千年的痛苦与阴暗，是独立于原作九大巨人的同人体系。',
+                points: [
+                    '躯体隐身：持续时间由体力决定；不能虚化肉体，仍可被触碰和命中。',
+                    '意志干扰：可影响普通生物与无垢巨人；意志强大的智慧巨人抗性极高，持续时间受体力限制。',
+                    '情绪强化：汲取自身百公里范围内的负面情绪，按情绪浓度增幅体力、力量与速度；没有负面情绪就无法增幅。',
+                    '替死代偿：需提前绑定干扰目标，可转嫁一次致命伤害；使用后直接丧失战斗能力，是终极保命底牌。'
+                ],
+                limits: '毒液、赫子与幽影之力共存体内，会互相侵蚀并造成持续精神负担。过度使用幽影之力会放大自身阴暗情绪，存在失控风险。',
+                spoiler: true
+            },
+            {
+                id: 'PW04',
+                owner: '霖司',
+                name: '无限进化点规则',
+                tone: 'evolution',
+                summary: '来自未知黑洞的物种进化机制，通过获得进化点突破物种基因限制。',
+                points: [
+                    '1点进化点可进行一次物种进化。',
+                    '进化后的物种强度会随着进化次数增加而递增。',
+                    '本体保持独立，可在不同进化形态之间切换。',
+                    '进化点通过推动世界进度发展获得。'
+                ],
+                limits: '进化点并非无条件产出，必须推动世界进度。能力越是改变原著节点，蝴蝶效应和预知失效的风险越大。',
+                spoiler: false
+            },
+            {
+                id: 'PW05',
+                owner: '薇亚',
+                name: '信念巨人',
+                tone: 'belief',
+                summary: '薇亚误食由始祖尤弥尔执念化成的“自由之翼”后形成的同人新增智慧巨人体系，独立于原作九大巨人。',
+                points: [
+                    '外形为炽天使形态，能力释放伴随淡紫色花瓣。',
+                    '起源：薇亚原本准备吞毒花自尽，却因自由之翼的特殊执念完成契合。',
+                    '该体系与代表尤弥尔阴暗面的幽影巨人构成一体两面的对立关系。',
+                    '力量使用需要消耗体力，极限输出会明显伤害身体。'
+                ],
+                limits: '初次变身与极限能力都会造成巨大体力消耗。薇亚曾因第一次变身结束后力竭，只能以无垢巨人状态小心生存。',
+                spoiler: true
+            },
+            {
+                id: 'PW06',
+                owner: '薇亚',
+                name: '净化无垢巨人',
+                tone: 'belief',
+                summary: '信念巨人的核心能力之一，可让无垢巨人恢复为人类形态。',
+                points: [
+                    '首次规划发动发生在托洛斯特区，薇亚为保护变成巨人的艾伦而意外净化一名围攻巨人。',
+                    '被净化者会恢复人类形态，后续可作为剧情角色继续行动。',
+                    '能力与信念巨人的体力、身体状态绑定，不能视为无消耗常驻效果。'
+                ],
+                limits: '当前设定只明确“可净化无垢巨人”，没有把净化写成对九大智慧巨人的通用解除能力。',
+                spoiler: true
+            },
+            {
+                id: 'PW07',
+                owner: '薇亚',
+                name: '修复万物',
+                tone: 'belief',
+                summary: '信念巨人的高阶修复能力，可修复伤势与结构。',
+                points: [
+                    '基础方向为修复伤势与万物。',
+                    '能力等级越高，承载修复结果的体力与生命代价越大。',
+                    '修复能力与净化能力同属信念巨人，但不等于可以无代价逆转所有死亡。'
+                ],
+                limits: '设定要求高阶能力支付巨大代价。当前提供材料没有给出可无限连续修复的例外。',
+                spoiler: true
+            },
+            {
+                id: 'PW08',
+                owner: '薇亚',
+                name: '起死回生与终局代价',
+                tone: 'belief',
+                summary: '修复能力的高阶极限可达到起死回生，但属于终局级代价能力。',
+                points: [
+                    '设定中，薇亚后期可复活艾伦。',
+                    '复活艾伦后，薇亚力量枯竭并永久失去巨人之力。',
+                    '她的阿克曼血脉也随之消亡，使这次复活无法重复使用。'
+                ],
+                limits: '起死回生不是常规治疗，也不能在中前期随意发动。它应当作为一次性、不可逆的终局选择使用。',
+                spoiler: true
+            },
+            {
+                id: 'PW09',
+                owner: '共同规则',
+                name: '阿克曼与巨人化例外',
+                tone: 'belief',
+                summary: '薇亚同时具有阿克曼身世与巨人化能力，是作者设定中的特殊例外，而非普遍规则。',
+                points: [
+                    '薇亚是阿克曼幸存者，同时也是信念巨人的适格者。',
+                    '她能契合信念巨人的原因，是始祖尤弥尔的特殊执念“自由之翼”与阿克曼血统共同作用。',
+                    '该契合不等于所有阿克曼都能巨人化；其他角色不能据此获得相同能力。',
+                    '阿克曼力量与巨人化同时存在时，仍须遵守体力、代价与反噬。'
+                ],
+                limits: '该规则的边界是“特殊执念载体造成的唯一特例”。若后续扩大适用范围，需要先补充新的设定依据。',
+                spoiler: true
+            }
+        ];
+
+        const fanficRelationships = [
+            {
+                id: 'R01',
+                pair: '霖司 / 薇亚',
+                title: '公开情侣与私下假扮',
+                current: '两人对外以情侣身份相处，私下最初只是假扮。薇亚对霖司高度依赖，设定中后期会在羁绊中产生真实感情。',
+                risk: '真实感情尚未变成当前正文事实。保护关系与控制关系非常接近，后续需要让薇亚拥有明确选择和拒绝权。',
+                spoiler: false
+            },
+            {
+                id: 'R02',
+                pair: '霖司 / 卡露拉',
+                title: '被救者、干妈与隐瞒',
+                current: '霖司在845年救下卡露拉，安排她与阿尔敏的爷爷隐居道琼村，并通过书信保持联系；卡露拉并不知道他现在的教官身份。',
+                risk: '艾伦仍不知道母亲活着。秘密一旦暴露，会同时冲击母子重逢、艾伦对霖司的信任以及调查兵团的判断。',
+                spoiler: true
+            },
+            {
+                id: 'R03',
+                pair: '霖司 / 肯尼',
+                title: '武力震慑后的初步合作',
+                current: '肯尼在巷中开枪试探后，被毒液共生体完全震慑，目前带着霖司去找费德，暂时进入合作与麾下状态。',
+                risk: '肯尼并未真正宣誓效忠，合作建立在秘密、恐惧与利益上。他一旦确认霖司失控或失算，很可能反咬。',
+                spoiler: true
+            },
+            {
+                id: 'R04',
+                pair: '霖司 / 三笠',
+                title: '旧日林兹哥与现任嫌疑对象',
+                current: '三笠童年把林兹视为哥哥。现在她已通过全名、眼神、语气与训练记忆怀疑克鲁格助理就是林兹，但尚未正式揭穿。',
+                risk: '霖司同时隐瞒“林兹还活着”和“卡露拉还活着”两件事。身份揭露时，三笠会同时面对失而复得与被欺骗。',
+                spoiler: true
+            },
+            {
+                id: 'R05',
+                pair: '霖司 / 莱纳',
+                title: '身份受制与复仇不甘',
+                current: '霖司掌握莱纳、贝尔托特、阿尼的身份，并以向马莱或调查兵团举报相威胁。莱纳暂时不敢行动，但仍在试探薇亚并保留报复不甘。',
+                risk: '规划中莱纳会在850年托洛斯特区说服贝尔托特出手。士兵人格与战士任务的冲突会让他表面服从、暗中寻找机会。',
+                spoiler: true
+            },
+            {
+                id: 'R06',
+                pair: '霖司 / 阿尼',
+                title: '被点破身份与戒指被夺',
+                current: '霖司在山上点破阿尼身份并取走她的尖刺戒指，阿尼随后选择暂时配合，没有承认真正臣服。',
+                risk: '戒指被夺会打断她熟悉的巨人化手段，但不等于彻底控制。她仍可能寻找替代触发方式或等待霖司失误。',
+                spoiler: true
+            },
+            {
+                id: 'R07',
+                pair: '霖司 / 艾尔文',
+                title: '合作关系与互相戒备',
+                current: '艾尔文同意让霖司以军事顾问和训练助理身份留在兵团，并安排利威尔监管。霖司主动交出毒液的高频声波与高温弱点。',
+                risk: '艾尔文保留霖司档案，从未完全相信他。兵团已经掌握针对毒液的弱点，合作越深，反制预案也越完整。',
+                spoiler: true
+            },
+            {
+                id: 'R08',
+                pair: '霖司 / 利威尔',
+                title: '监管者与被监管者',
+                current: '兵团档案把利威尔列为霖司的监管人。利威尔曾与韩吉共同见证毒液展示，对其始终保持冷淡和警惕。',
+                risk: '利威尔不会因合作身份放弃判断。只要霖司被认定威胁兵团或人类，他会优先执行控制，而不是继续容忍。',
+                spoiler: true
+            }
+        ];
+
+        // ================= 全局状态 =================
+        let isSpoilerProtected = true;
+        let activePage = 'archives';
+
+        // ================= 工具函数 =================
+        const $ = selector => document.querySelector(selector);
+        const $$ = selector => document.querySelectorAll(selector);
+
+        function initGateway() {
+            const gateway = $('#entryGateway');
+            const form = $('#gatewayForm');
+            const input = $('#gatewayInput');
+            const error = $('#gatewayError');
+            const reopenButton = $('#reopenGateway');
+
+            function showGateway() {
+                gateway.hidden = false;
+                gateway.classList.remove('is-leaving');
+                gateway.setAttribute('aria-hidden', 'false');
+                document.documentElement.classList.remove('gateway-passed');
+                try { localStorage.removeItem('aot_archive_entry_passed_v1'); } catch (storageError) {}
+                input.value = '';
+                error.textContent = '';
+                input.removeAttribute('aria-invalid');
+                requestAnimationFrame(() => input.focus());
+            }
+
+            showGateway();
+
+            reopenButton.addEventListener('click', showGateway);
+            window.addEventListener('pageshow', event => {
+                if (event.persisted) showGateway();
+            });
+
+            input.addEventListener('input', () => {
+                error.textContent = '';
+                input.removeAttribute('aria-invalid');
+            });
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const answer = input.value.trim();
+
+                if (answer !== '爱人') {
+                    error.textContent = '答案错误，即将解除所有墙壁的硬质化';
+                    input.setAttribute('aria-invalid', 'true');
+                    input.focus();
+                    return;
+                }
+
+                error.textContent = '';
+                input.removeAttribute('aria-invalid');
+
+                gateway.classList.add('is-leaving');
+                gateway.setAttribute('aria-hidden', 'true');
+                window.setTimeout(() => {
+                    gateway.hidden = true;
+                    document.documentElement.classList.add('gateway-passed');
+                }, 500);
+            });
+        }
+
+        function initSpoiler() {
+            const btn = $('#spoilerBtn');
+            btn.addEventListener('click', () => {
+                isSpoilerProtected = !isSpoilerProtected;
+                btn.setAttribute('aria-pressed', isSpoilerProtected);
+                btn.textContent = `剧透防护：${isSpoilerProtected ? '开启' : '关闭'}`;
+                // 重新渲染所有可见内容以应用/移除遮罩
+                renderArchives();
+                renderHistory(); // 编年史可能也需要遮罩
+                if (activePage === 'people') renderPeople();
+                if (activePage === 'fanfic') renderFanfic();
+            });
+        }
+
+        // ================= 路由系统 =================
+        function initRouter() {
+            function handleRoute() {
+                const hash = window.location.hash.replace('#', '') || 'archives';
+                activePage = hash;
+                
+                // 更新导航状态
+                $$('.nav-links a').forEach(a => {
+                    a.classList.toggle('active', a.getAttribute('href') === `#${hash}`);
+                });
+
+                // 切换页面显示
+                $$('.page').forEach(page => {
+                    page.classList.toggle('active', page.id === `page-${hash}`);
+                });
+
+                // 关闭抽屉
+                closeDrawer();
+                
+                // 触发对应页面的渲染
+                if (hash === 'archives') renderArchives();
+                if (hash === 'chronicle') renderHistory();
+                if (hash === 'people') renderPeople();
+                if (hash === 'geo') initGeo();
+                if (hash === 'fanfic') initFanfic();
+            }
+
+            window.addEventListener('hashchange', handleRoute);
+            handleRoute(); // 初始化时执行一次
+        }
+
+        // ================= 模块一：档案馆逻辑 =================
+        function renderArchives() {
+            const grid = $('#archiveGrid');
+            const search = $('#searchInput').value.toLowerCase();
+            const filterClass = $('#filterClass').value;
+            
+            let filtered = titansData.filter(t => {
+                const matchSearch = t.name.toLowerCase().includes(search) || (t.alias && t.alias.toLowerCase().includes(search));
+                const matchClass = filterClass ? t.class === filterClass : true;
+                return matchSearch && matchClass;
+            });
+
+            $('#archiveCount').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">未找到匹配的档案记录。</div>';
+                return;
+            }
+
+            grid.innerHTML = filtered.map(t => {
+                const isMasked = t.spoiler && isSpoilerProtected;
+                return `
+                <div class="archive-card" data-id="${t.id}" tabindex="0" role="listitem" aria-label="查看 ${t.name} 详情">
+                    <div class="card-header">
+                        <h3 class="card-title">${t.name}</h3>
+                        <span class="card-class">${t.class}</span>
+                    </div>
+                    <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 10px;">别名: ${t.alias}</p>
+                    <p class="${isMasked ? 'spoiler-mask' : ''}"><strong>继承者:</strong> ${t.inheritor}</p>
+                    <p class="${isMasked ? 'spoiler-mask' : ''}"><strong>能力:</strong> ${t.ability}</p>
+                    <div class="danger-level">危险等级: <span>${'◆'.repeat(t.danger)}</span></div>
+                    ${isMasked ? `<button class="btn-unlock" onclick="event.stopPropagation(); document.getElementById('spoilerBtn').click();">揭示剧透信息</button>` : ''}
+                </div>
+                `;
+            }).join('');
+
+            // 绑定点击和键盘事件
+            $$('.archive-card').forEach(card => {
+                const open = () => openTitanDrawer(card.dataset.id);
+                card.addEventListener('click', open);
+                card.addEventListener('keydown', e => { if(e.key === 'Enter') open(); });
+            });
+        }
+
+        function openTitanDrawer(id) {
+            const t = titansData.find(item => item.id === id);
+            if (!t) return;
+            
+            const isMasked = t.spoiler && isSpoilerProtected;
+            $('#drawerTitle').textContent = `档案 ${t.id}: ${t.name}`;
+            $('#drawerContent').innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <span class="card-class">${t.class}</span>
+                    <div class="danger-level" style="margin-top: 10px;">危险等级: <span>${'◆'.repeat(t.danger)}</span></div>
+                </div>
+                <h4 style="color: var(--gold); margin-bottom: 5px;">已知继承者</h4>
+                <p class="${isMasked ? 'spoiler-mask' : ''}" style="margin-bottom: 15px;">${t.inheritor}</p>
+                
+                <h4 style="color: var(--gold); margin-bottom: 5px;">巨人之力</h4>
+                <p class="${isMasked ? 'spoiler-mask' : ''}">${t.ability}</p>
+                
+                ${isMasked ? `
+                <div style="margin-top: 20px; padding: 15px; border: 1px solid var(--accent); background: rgba(166, 62, 54, 0.1); text-align: center;">
+                    <p style="margin-bottom: 10px; color: var(--accent);">此档案包含严重剧透，内容已屏蔽。</p>
+                    <button class="btn-reset" onclick="document.getElementById('spoilerBtn').click(); closeDrawer();" style="background: var(--accent); color: white; border: none;">解除剧透防护并刷新</button>
+                </div>
+                ` : ''}
+            `;
+            openDrawer();
+        }
+
+        // 抽屉通用逻辑
+        function openDrawer() {
+            $('#drawerPanel').classList.add('active');
+            $('#drawerOverlay').classList.add('active');
+            $('#drawerPanel').setAttribute('aria-hidden', 'false');
+            $('#drawerClose').focus();
+            document.body.style.overflow = 'hidden';
+        }
+        function closeDrawer() {
+            $('#drawerPanel').classList.remove('active');
+            $('#drawerOverlay').classList.remove('active');
+            $('#drawerPanel').setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        // 档案馆事件绑定
+        $('#searchInput').addEventListener('input', renderArchives);
+        $('#filterClass').addEventListener('change', renderArchives);
+        $('#resetFilters').addEventListener('click', () => {
+            $('#searchInput').value = '';
+            $('#filterClass').value = '';
+            renderArchives();
+        });
+        $('#drawerClose').addEventListener('click', closeDrawer);
+        $('#drawerOverlay').addEventListener('click', closeDrawer);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeDrawer();
+        });
+
+        // ================= 模块二：编年史逻辑 =================
+        function renderHistory() {
+            const container = $('#timelineContainer');
+            const keyOnly = $('#keyEventsOnly').checked;
+            const selectedEra = $('#historyEraFilter').value;
+            
+            const filtered = historyData.filter(h => {
+                const matchEra = selectedEra ? h.era === selectedEra : true;
+                const matchKey = keyOnly ? h.key : true;
+                return matchEra && matchKey;
+            });
+            $('#eventCount').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-muted);">当前筛选条件下没有编年史记录。</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(h => {
+                const isMasked = h.spoiler && isSpoilerProtected;
+                return `
+                <div class="timeline-item ${h.key ? 'key-event' : ''}">
+                    <div class="event-content">
+                        <span class="event-era">${h.era}</span>
+                        <span class="event-date">${h.date}</span>
+                        <h3 class="event-title ${isMasked ? 'spoiler-mask' : ''}">${h.title}</h3>
+                        <p class="event-hint ${isMasked ? 'spoiler-mask' : ''}">${historyHints[h.id] || ''}</p>
+                        <div class="event-desc ${isMasked ? 'spoiler-mask' : ''}" id="desc-${h.id}">${h.desc}</div>
+                        <button class="btn-expand" aria-expanded="false" aria-controls="desc-${h.id}">展开详情</button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            // 绑定展开逻辑
+            $$('.btn-expand').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const desc = this.previousElementSibling;
+                    const hint = desc.previousElementSibling;
+                    const expanded = this.getAttribute('aria-expanded') === 'true';
+                    this.setAttribute('aria-expanded', !expanded);
+                    desc.classList.toggle('expanded');
+                    hint.classList.toggle('hidden');
+                    this.textContent = expanded ? '展开详情' : '收起详情';
+                });
+            });
+        }
+        $('#keyEventsOnly').addEventListener('change', renderHistory);
+        $('#historyEraFilter').addEventListener('change', renderHistory);
+
+        // ================= 模块三：兵团与人物逻辑 =================
+        function renderPeople() {
+            const corpsGrid = $('#corpsGrid');
+            const peopleGrid = $('#canonPeopleGrid');
+
+            corpsGrid.innerHTML = corpsData.map(corps => `
+                <button type="button" class="corps-card" data-corps-id="${corps.id}" aria-label="查看 ${corps.name} 详情">
+                    <div class="people-card-meta">
+                        <span>${corps.id}</span>
+                        <span>兵团机构</span>
+                    </div>
+                    <h3>${corps.name}</h3>
+                    <div class="corps-role">${corps.role}</div>
+                    <p class="corps-summary">${corps.summary}</p>
+                    <div class="people-chip-row">
+                        ${corps.tags.map(tag => `<span class="people-chip">${tag}</span>`).join('')}
+                    </div>
+                </button>
+            `).join('');
+
+            peopleGrid.innerHTML = canonPeopleData.map(person => {
+                const masked = person.spoiler && isSpoilerProtected;
+                const role = masked ? person.publicRole : (person.secretRole || person.publicRole);
+                return `
+                    <button type="button" class="person-card" data-person-id="${person.id}" aria-label="查看 ${person.name} 人物档案">
+                        <div class="people-card-meta">
+                            <span>${person.id}</span>
+                            <span>${role}</span>
+                        </div>
+                        <h3>${person.name}</h3>
+                        <div class="person-alias">${person.alias}</div>
+                        <p class="person-summary">${person.publicSummary}</p>
+                        ${masked
+                            ? '<div class="fanfic-lock">隐藏身份与结局信息受全局剧透防护控制。</div>'
+                            : `<div class="people-chip-row">${person.tags.map(tag => `<span class="people-chip">${tag}</span>`).join('')}</div>`
+                        }
+                    </button>
+                `;
+            }).join('');
+
+            $$('.corps-card').forEach(card => {
+                card.addEventListener('click', () => openPeopleDrawer('corps', card.dataset.corpsId));
+            });
+            $$('.person-card').forEach(card => {
+                card.addEventListener('click', () => openPeopleDrawer('person', card.dataset.personId));
+            });
+        }
+
+        function openPeopleDrawer(type, id) {
+            if (type === 'corps') {
+                const corps = corpsData.find(item => item.id === id);
+                if (!corps) return;
+                $('#drawerTitle').textContent = `${corps.name}`;
+                $('#drawerContent').innerHTML = `
+                    <div style="margin-bottom: 18px;">
+                        <span class="card-class">${corps.id}</span>
+                        <p style="color: var(--gold); font-size: 13px; margin-top: 10px;">${corps.role}</p>
+                    </div>
+                    <h4 style="color: var(--gold); margin-bottom: 6px;">机构简介</h4>
+                    <p style="margin-bottom: 18px; color: var(--text-muted);">${corps.detail}</p>
+                    <h4 style="color: var(--gold); margin-bottom: 6px;">原作要点</h4>
+                    <ul style="margin: 0 0 10px 18px;">
+                        ${corps.facts.map(fact => `<li style="margin-bottom: 7px;">${fact}</li>`).join('')}
+                    </ul>
+                `;
+                openDrawer();
+                return;
+            }
+
+            const person = canonPeopleData.find(item => item.id === id);
+            if (!person) return;
+            const masked = person.spoiler && isSpoilerProtected;
+            const role = masked ? person.publicRole : (person.secretRole || person.publicRole);
+
+            $('#drawerTitle').textContent = person.name;
+            $('#drawerContent').innerHTML = `
+                <div style="margin-bottom: 18px;">
+                    <span class="card-class">${role}</span>
+                    <p style="color: var(--gold); font-size: 13px; margin-top: 10px;">${person.alias}</p>
+                </div>
+                <h4 style="color: var(--gold); margin-bottom: 6px;">人物简介</h4>
+                <p style="margin-bottom: 18px; color: var(--text-muted);">${person.publicSummary}</p>
+                ${masked ? `
+                    <div class="fanfic-lock">
+                        <strong style="color: var(--text-main);">此人物包含原作身份揭示或结局信息。</strong>
+                        <p style="margin-top: 6px;">关闭右上角全局剧透防护后，再重新打开档案查看完整资料。</p>
+                    </div>
+                ` : `
+                    <p style="margin-bottom: 18px; color: var(--text-muted);">${person.fullSummary}</p>
+                    <h4 style="color: var(--gold); margin-bottom: 6px;">原作要点</h4>
+                    <ul style="margin: 0 0 10px 18px;">
+                        ${person.facts.map(fact => `<li style="margin-bottom: 7px;">${fact}</li>`).join('')}
+                    </ul>
+                `}
+            `;
+            openDrawer();
+        }
+
+        // ================= 模块四：地理志逻辑 =================
+        let geoInitialized = false;
+        function initGeo() {
+            if (geoInitialized) return;
+            geoInitialized = true;
+
+            function showGeoInfo(id) {
+                const data = geoData[id];
+                if (!data) return;
+                
+                // 更新高亮
+                $$('.map-node').forEach(n => n.classList.toggle('selected', n.dataset.id === id));
+                
+                // 更新面板
+                const isMasked = data.spoiler && isSpoilerProtected;
+                $('#geoInfoPanel').innerHTML = `
+                    <h3>${data.name}</h3>
+                    <p style="color: var(--gold); font-size: 14px; margin-bottom: 15px;">类型: ${data.type}</p>
+                    <p class="${isMasked ? 'spoiler-mask' : ''}">${data.desc}</p>
+                `;
+            }
+
+            // 绑定地图热点
+            $$('.map-node').forEach(node => {
+                node.addEventListener('click', () => showGeoInfo(node.dataset.id));
+                node.addEventListener('keydown', e => { if(e.key === 'Enter') showGeoInfo(node.dataset.id); });
+            });
+
+            // 绑定列表点击
+            $$('#locationList li').forEach(li => {
+                li.addEventListener('click', () => showGeoInfo(li.dataset.id));
+                li.addEventListener('keydown', e => { if(e.key === 'Enter') showGeoInfo(li.dataset.id); });
+            });
+
+            // 图层控制
+            $$('.layer-controls input').forEach(checkbox => {
+                checkbox.addEventListener('change', (e) => {
+                    const layer = e.target.dataset.layer;
+                    const visible = e.target.checked;
+                    const elements = $$(`[data-layer="${layer}"]`);
+                    elements.forEach(el => el.style.display = visible ? '' : 'none');
+                });
+            });
+        }
+
+        // ================= 模块五：同人卷宗逻辑 =================
+        let fanficInitialized = false;
+        let activeFanficTab = 'characters';
+
+        const fanficTabNotes = {
+            characters: '人物能力与隐藏身份受全局剧透防护控制',
+            worldline: '已发生事件与规划节点采用不同标记',
+            clues: '伏笔回收方向默认隐藏，可关闭剧透防护查看',
+            powers: '核心体系、终局能力与规则例外受全局剧透防护控制',
+            relations: '关系真相与潜在风险受全局剧透防护控制'
+        };
+
+        function initFanfic() {
+            if (!fanficInitialized) {
+                fanficInitialized = true;
+
+                $$('.subtab').forEach(tab => {
+                    tab.addEventListener('click', () => setFanficTab(tab.dataset.fanficTab));
+                    tab.addEventListener('keydown', e => {
+                        if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+                        const tabs = Array.from($$('.subtab'));
+                        const current = tabs.indexOf(tab);
+                        const next = e.key === 'ArrowRight'
+                            ? (current + 1) % tabs.length
+                            : (current - 1 + tabs.length) % tabs.length;
+                        e.preventDefault();
+                        tabs[next].focus();
+                        setFanficTab(tabs[next].dataset.fanficTab);
+                    });
+                });
+
+                $('#clueCategory').addEventListener('change', renderFanficClues);
+            }
+
+            setFanficTab(activeFanficTab);
+            renderFanfic();
+        }
+
+        function setFanficTab(tabName) {
+            activeFanficTab = tabName;
+            $$('.subtab').forEach(tab => {
+                const selected = tab.dataset.fanficTab === tabName;
+                tab.classList.toggle('active', selected);
+                tab.setAttribute('aria-selected', selected);
+                tab.tabIndex = selected ? 0 : -1;
+            });
+            $$('.fanfic-panel').forEach(panel => {
+                const selected = panel.id === `panel-${tabName}`;
+                panel.classList.toggle('active', selected);
+                panel.hidden = !selected;
+            });
+            $('#fanficPanelNote').textContent = fanficTabNotes[tabName] || '';
+        }
+
+        function renderFanfic() {
+            renderFanficCharacters();
+            renderFanficTimeline();
+            renderFanficClues();
+            renderFanficPowers();
+            renderFanficRelationships();
+        }
+
+        function renderFanficCharacters() {
+            const grid = $('#fanficCharacterGrid');
+            grid.innerHTML = fanficCharacters.map(character => {
+                const masked = character.spoiler && isSpoilerProtected;
+                const role = masked ? character.role : (character.secretRole || character.role);
+                const tags = masked
+                    ? '<span class="data-tag belief">剧透内容待揭示</span>'
+                    : character.tags.map((tag, index) => `<span class="data-tag ${index === 0 ? 'belief' : ''}">${tag}</span>`).join('');
+                return `
+                    <button type="button" class="dossier-card" data-fanfic-id="${character.id}" aria-label="查看 ${character.name} 同人档案">
+                        <div class="dossier-meta">
+                            <span>${character.id}</span>
+                            <span>${role}</span>
+                        </div>
+                        <h3>${character.name}</h3>
+                        <div class="dossier-alias">${character.alias}</div>
+                        <p class="dossier-summary">${character.publicSummary}</p>
+                        <div class="tag-row">${tags}</div>
+                        ${masked ? '<div class="fanfic-lock">此档案含身份或世界线剧透。关闭全局剧透防护后查看完整定位。</div>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            $$('.dossier-card').forEach(card => {
+                card.addEventListener('click', () => openFanficDrawer(card.dataset.fanficId));
+            });
+        }
+
+        function openFanficDrawer(id) {
+            const character = fanficCharacters.find(item => item.id === id);
+            if (!character) return;
+
+            const masked = character.spoiler && isSpoilerProtected;
+            const role = masked ? character.role : (character.secretRole || character.role);
+            $('#drawerTitle').textContent = `同人档案 ${character.id}: ${character.name}`;
+            $('#drawerContent').innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <span class="card-class" style="border-color: var(--belief); color: var(--belief);">${role}</span>
+                    <p style="color: var(--gold); font-size: 13px; margin-top: 10px;">${character.alias}</p>
+                </div>
+                ${masked ? `
+                    <div class="fanfic-lock">
+                        <strong style="color: var(--text-main);">剧透内容已锁定。</strong>
+                        <p style="margin-top: 6px;">关闭右上角全局剧透防护后，再重新打开此档案。</p>
+                    </div>
+                ` : `
+                    <h4 style="color: var(--gold); margin-bottom: 6px;">当前定位</h4>
+                    <p style="margin-bottom: 18px; color: var(--text-muted);">${character.position}</p>
+
+                    <h4 style="color: var(--gold); margin-bottom: 6px;">能力与设定</h4>
+                    <ul style="margin: 0 0 18px 18px;">
+                        ${character.powers.map(power => `<li style="margin-bottom: 7px;">${power}</li>`).join('')}
+                    </ul>
+
+                    <h4 style="color: var(--gold); margin-bottom: 6px;">剧情风险</h4>
+                    <p style="color: var(--text-muted);">${character.risk}</p>
+                `}
+            `;
+            openDrawer();
+        }
+
+        function renderFanficTimeline() {
+            $('#fanficTimeline').innerHTML = fanficTimeline.map(event => `
+                <article class="story-node ${event.planned ? 'planned' : ''}">
+                    <span class="story-date">${event.date}${event.planned ? '<span class="planned-label">规划节点</span>' : ''}</span>
+                    <h3>${event.title}</h3>
+                    <p>${event.desc}</p>
+                    <div class="divergence-note"><strong style="color: var(--steel); font-weight: normal;">世界线偏移：</strong>${event.divergence}</div>
+                </article>
+            `).join('');
+        }
+
+        function renderFanficClues() {
+            const category = $('#clueCategory').value;
+            const filtered = fanficClues.filter(clue => category ? clue.category === category : true);
+            $('#clueCount').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                $('#fanficClueBoard').innerHTML = '<div class="clue-empty">当前类别下没有伏笔记录。</div>';
+                return;
+            }
+
+            $('#fanficClueBoard').innerHTML = filtered.map(clue => {
+                const payoff = clue.payoff && !isSpoilerProtected
+                    ? `<div class="clue-question"><strong>可能回收方向：</strong>${clue.payoff}</div>`
+                    : `<div class="fanfic-lock">回收方向受剧透防护控制。</div>`;
+                return `
+                    <article class="clue-card priority-${clue.priority}">
+                        <div class="clue-card-header">
+                            <h3>${clue.title}</h3>
+                            <span class="clue-category">${clue.category} / ${clue.id}</span>
+                        </div>
+                        <p class="clue-evidence">${clue.evidence}</p>
+                        <div class="clue-question"><strong>核心问题：</strong>${clue.question}</div>
+                        ${payoff}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderFanficPowers() {
+            $('#fanficPowerGrid').innerHTML = fanficPowerSystems.map(system => {
+                const masked = system.spoiler && isSpoilerProtected;
+                const body = masked ? `
+                    <p class="power-summary">此体系涉及核心身份、终局能力或规则例外，详细内容已锁定。</p>
+                    <div class="fanfic-lock">关闭全局剧透防护后查看完整能力、使用限制与代价。</div>
+                ` : `
+                    <p class="power-summary">${system.summary}</p>
+                    <ul class="power-points">
+                        ${system.points.map(point => `<li>${point}</li>`).join('')}
+                    </ul>
+                    <div class="power-limits"><strong style="color: var(--gold); font-weight: normal;">限制与代价：</strong>${system.limits}</div>
+                `;
+                return `
+                    <article class="power-card ${system.tone}">
+                        <div class="power-card-head">
+                            <h3>${system.name}</h3>
+                            <span class="power-owner">${system.owner} / ${system.id}</span>
+                        </div>
+                        ${body}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderFanficRelationships() {
+            $('#fanficRelationshipGrid').innerHTML = fanficRelationships.map(relation => {
+                const masked = relation.spoiler && isSpoilerProtected;
+                const body = masked ? `
+                    <p class="relationship-current">当前关系真相与潜在风险受全局剧透防护控制。</p>
+                    <div class="fanfic-lock">关闭全局剧透防护后查看双方立场、现有关系与风险。</div>
+                ` : `
+                    <p class="relationship-current">${relation.current}</p>
+                    <div class="relationship-risk"><strong>风险：</strong>${relation.risk}</div>
+                `;
+                return `
+                    <article class="relationship-card">
+                        <div class="relationship-pair">${relation.pair} / ${relation.id}</div>
+                        <h3>${relation.title}</h3>
+                        ${body}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // ================= 初始化 =================
+        document.addEventListener('DOMContentLoaded', () => {
+            initGateway();
+            initSpoiler();
+            initRouter();
+        });
+    </script>
+</body>
+</html>
