@@ -1775,6 +1775,29 @@ html:not(.gateway-passed) body {
 }
 
 @media (max-width: 620px) {
+    .people-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .person-card .people-card-media {
+        aspect-ratio: 16 / 10;
+        max-height: 180px;
+    }
+
+    .corps-card .people-card-media {
+        aspect-ratio: 16 / 9;
+        max-height: 170px;
+    }
+
+    .person-card .people-card-media img {
+        object-position: 50% 22%;
+    }
+
+    .corps-card .people-card-media img {
+        object-position: 50% 42%;
+    }
+
     .drawer-media {
         margin: -20px -20px 16px;
     }
@@ -1784,7 +1807,34 @@ html:not(.gateway-passed) body {
     }
 
     .people-card-body {
-        padding: 14px 15px 16px;
+        padding: 12px;
+    }
+
+    .person-card .people-card-meta {
+        gap: 6px;
+        margin-bottom: 9px;
+        font-size: 9px;
+        line-height: 1.45;
+    }
+
+    .person-card .people-card-meta span:last-child {
+        min-width: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .person-card h3 {
+        font-size: 18px;
+        line-height: 1.35;
+    }
+
+    .person-card .person-alias,
+    .person-card .person-summary {
+        font-size: 12px;
+    }
+
+    .person-card .person-summary {
+        margin-top: 8px;
     }
 }
 
